@@ -1,56 +1,107 @@
-# Welcome to your Expo app 👋
+# School ERP App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Mobile app for **students and parents** of schools that use School ERP. Built with React Native and Expo
+(SDK 58, Expo Router). It has no backend or database of its own: it talks to the same Laravel API that runs the
+School ERP website, so anything done on the website shows in the app at once, and the other way round.
 
-## Get started
+School staff (owner, principal, teachers, office) use the website; a staff login on the app is told to do so.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+**Sign-in**
+- School code checked live while typing (school name, logo, green tick and address when it is right)
+- Login ID / mobile and password, temporary-password change, clear messages for blocked or locked accounts
+- English / Hindi everywhere (अ/A button), remembered on the phone
 
-2. Start the app
+**Student**
+- Dashboard: homework due, attendance %, latest result, today's schedule, "Closed" chip on Sundays and holidays
+- Homework: tick done, teacher's remark, upload / change / remove the PDF a teacher asks for (up to 1 MB)
+- Results: list of published exams → report card → download, share or print as PDF
+- Timetable: day tabs, the current period highlighted, closed days
+- Profile: details with edit, change password, log out
 
-   ```bash
-   npx expo start
-   ```
+**Parent**
+- One login for all children; choose a child after sign-in and switch any time
+- Dashboard: today's attendance, fees due with Pay now, homework, latest notice, latest result
+- Attendance: month calendar and sending a reason for an absence to the class teacher
+- Fees: instalments with status, pay by UPI (one or all children), receipts as PDF
+- Results and homework of the child; profile with edit, child's name, add the other parent
 
-In the output, you'll find options to open the app in a
+**Both**
+- Announcements (personal and class/school, unread counts, attachments)
+- Ask the school: questions to the office with replies, by topic and child
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Getting started
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Requirements: Node.js 20+, the School ERP API running (see the `api/` folder of the main School ERP project),
+and the **Expo Go** app on a phone (or an Android emulator).
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env      # then set EXPO_PUBLIC_API_URL
+npx expo start --lan
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Scan the QR code with Expo Go. The phone and the computer must be on the same Wi-Fi.
 
-### Other setup steps
+### Pointing the app at the API
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+`EXPO_PUBLIC_API_URL` in `.env` is the only setting:
 
-## Learn more
+| Where the app runs | Value |
+|---|---|
+| Phone on the same Wi-Fi | `http://<your PC's Wi-Fi IP>:8002/api/v1` (find it with `ipconfig`) |
+| Android emulator | `http://10.0.2.2:8002/api/v1` |
+| Release build | `https://<your domain>/api/v1` (https is required) |
 
-To learn more about developing your project with Expo, look at the following resources:
+Run the API so the phone can reach it: `php artisan serve --host=0.0.0.0 --port=8002`.
+Check from the phone's browser: `http://<IP>:8002/api/v1/health` should show `{"ok":true}`.
+If the computer's Wi-Fi IP changes, update `.env` and restart Expo with `npx expo start --lan -c`.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+## Scripts
 
-## Join the community
+| Command | What it does |
+|---|---|
+| `npm start` | Start the Expo dev server |
+| `npm run android` | Open on an Android emulator / device |
+| `npm run typecheck` | TypeScript check |
+| `npm run lint` | ESLint |
 
-Join our community of developers creating universal apps.
+## Project structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```
+src/
+  app/                 screens (Expo Router: file = route)
+    (student)/         student tabs: dashboard, homework, results, timetable, profile
+    (parent)/          parent tabs: dashboard, attendance, fees, results, homework, profile
+    signin.tsx         school code + login
+    notices.tsx        announcements (student and parent)
+    queries.tsx …      ask the school
+    result/[id].tsx    report card
+    pay/[id].tsx       online fee payment
+    receipt/[id].tsx   fee receipt
+  api/                 API client, file upload/download, response types
+  auth/                sign-in state and which portal to open
+  parent/              the parent's current child
+  components/          shared UI (top bar, cards, buttons, popups, language menu)
+  hooks/               data loading (React Query)
+  pdf.ts, reportCardPdf.ts, receiptPdf.ts   PDF making, saving, sharing, printing
+  i18n.tsx             English / Hindi
+```
+
+## Security
+
+- Every request goes through `src/api/client.ts`, which adds the school code and the login token.
+  All permission checks happen on the server; the app cannot skip them.
+- The login token is kept in the phone's secure store (Android Keystore / iOS Keychain), never in plain storage,
+  and is deleted on the server at log out.
+- The app's data cache is cleared at sign-in and sign-out, so the next person on the same phone sees nothing old.
+- Release builds refuse to start unless the API address is `https`. Plain `http` is only for local development.
+- The app holds no secrets: `.env` contains only the API address. Do not put keys or passwords in it,
+  because everything in `EXPO_PUBLIC_*` is built into the app.
+- Do not commit `.env`, signing keys or keystores (already in `.gitignore`).
+
+## Notes
+
+- Push notifications are not added yet; new announcements show when the app is opened.
+- Homework PDF upload and PDF saving are written to work inside Expo Go (they copy files into the app's own folder first).
