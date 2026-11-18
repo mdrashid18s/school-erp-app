@@ -1,4 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { useState } from "react";
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type TextInputProps, type ViewStyle } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { Text, TextInput } from "./Text";
 import { C, card, R } from "../theme";
 import { dateLocale, useLang } from "../i18n";
@@ -43,6 +46,63 @@ export function Field({ label, error, right, ...props }: TextInputProps & { labe
         {right}
       </View>
       {error ? <Text style={s.fieldError}>{error}</Text> : null}
+    </View>
+  );
+}
+
+/**
+ * A password box with the eye button. While the password is hidden the eye is crossed out ("hidden"); tap it and the
+ * password shows and the eye opens. Same everywhere a password is typed.
+ */
+export function PasswordField(props: Omit<TextInputProps, "secureTextEntry"> & { label: string; error?: string | null }) {
+  const { t } = useLang();
+  const [show, setShow] = useState(false);
+  return (
+    <Field
+      {...props}
+      secureTextEntry={!show}
+      autoCapitalize="none"
+      autoCorrect={false}
+      right={
+        <Pressable
+          onPress={() => setShow((v) => !v)}
+          hitSlop={10}
+          style={{ paddingHorizontal: 14, minHeight: 48, justifyContent: "center" }}
+          accessibilityRole="button"
+          accessibilityLabel={show ? t("Hide password", "पासवर्ड छिपाएँ") : t("Show password", "पासवर्ड दिखाएँ")}
+        >
+          <Ionicons name={show ? "eye-outline" : "eye-off-outline"} size={22} color={C.muted} />
+        </Pressable>
+      }
+    />
+  );
+}
+
+/**
+ * A new password's rules, compact (like the big apps): a strength bar with one segment per rule, a word for the
+ * strength, and only the next rule still to meet. Nothing shows until something is typed.
+ */
+export function PasswordStrength({ value, rules, t }: { value: string; rules: { ok: boolean; label: string }[]; t: (en: string, hi: string) => string }) {
+  if (!value) return null;
+  const met = rules.filter((r) => r.ok).length;
+  const all = met === rules.length;
+  const next = rules.find((r) => !r.ok);
+  const [color, word] = all ? ["#16a34a", t("Strong", "मज़बूत")] : met >= 4 ? ["#d97706", t("Fair", "ठीक")] : [C.red, t("Weak", "कमज़ोर")];
+  return (
+    <View style={{ marginTop: -6, marginBottom: 14, gap: 6 }} accessibilityLabel={`${t("Password strength", "पासवर्ड की मज़बूती")}: ${word}`}>
+      <View style={{ flexDirection: "row", gap: 4 }}>
+        {rules.map((r, i) => (
+          <View key={r.label} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < met ? color : C.line }} />
+        ))}
+      </View>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <Text style={{ fontSize: 12.5, fontWeight: "800", color }}>{word}</Text>
+        {next ? (
+          <Text style={{ flex: 1, fontSize: 12.5, color: C.muted }} numberOfLines={1}>· {t("Add", "जोड़ें")}: {next.label}</Text>
+        ) : (
+          <Ionicons name="checkmark-circle" size={15} color="#16a34a" />
+        )}
+      </View>
     </View>
   );
 }

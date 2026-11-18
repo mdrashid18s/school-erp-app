@@ -1,26 +1,42 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { Text } from "@/components/Text";
 import { api, ApiError } from "@/api/client";
 import type { Homework } from "@/api/types";
+import { useDialog } from "@/components/Dialog";
 import { HomeworkPdf } from "@/components/HomeworkPdf";
 import { Screen } from "@/components/Screen";
 import { Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { useLang } from "@/i18n";
+import { familyPath, useFamilyChildId } from "@/parent/ChildProvider";
 import { C } from "@/theme";
 
 /** Homework: what is still to do first, then what is done; a tick marks it done (or not done) on the server. */
 export default function HomeworkScreen() {
   const { t, hi } = useLang();
-  const q = useApi<{ homework: Homework[] }>("/student/homework");
+  // The same list API as the parent's (/family/children/{id}/homework); ticking done and the PDF stay student-only.
+  const q = useApi<{ homework: Homework[] }>(familyPath(useFamilyChildId(), "/homework"));
   const qc = useQueryClient();
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const confirm = useDialog();
 
   const toggle = async (h: Homework) => {
+    // A PDF homework can be ticked done only after the PDF is uploaded.
+    if (!h.done && h.pdf_required && !h.submission) {
+      await confirm({
+        alert: true,
+        title: t("Please upload the PDF", "कृपया PDF अपलोड करें"),
+        message: t("This homework needs a PDF. Upload it first, then mark the homework done.", "इस गृहकार्य के लिए PDF चाहिए। पहले PDF अपलोड करें, फिर गृहकार्य पूरा करें।"),
+        icon: "document-attach-outline",
+        confirmText: t("OK", "ठीक है"),
+      });
+      return;
+    }
     setSaving(h.id);
     setError(null);
     try {

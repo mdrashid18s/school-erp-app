@@ -4,19 +4,23 @@ import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "@/components/Text";
 import type { Results } from "@/api/types";
+import { useAuth } from "@/auth/AuthProvider";
 import { Button, Card, ErrorBox, Loading, Pill } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { printReportCard, saveReportCard, shareReportCard } from "@/reportCardPdf";
 import { band } from "@/scoreBand";
 import { useLang } from "@/i18n";
+import { familyPath, useFamilyChildId } from "@/parent/ChildProvider";
 import { C } from "@/theme";
 
 /** One exam's report card: summary, every subject, the teacher's remark, and "Download PDF". */
 export default function ResultDetail() {
-  const { t } = useLang();
-  // `child`: a parent looking at one of their children; without it, the signed-in student's own result.
+  const { t, hi } = useLang();
+  // The same API for a student and a parent: the child passed in (from the list or dashboard), else the current one.
   const { id, name, child } = useLocalSearchParams<{ id: string; name?: string; child?: string }>();
-  const q = useApi<Results>(!id ? null : child ? `/parent/children/${child}/results?term_id=${id}` : `/student/results?term_id=${id}`);
+  const current = useFamilyChildId();
+  const logo = useAuth().school?.logo_url;
+  const q = useApi<Results>(id ? familyPath(child || current, `/results?term_id=${id}`) : null);
   const [busy, setBusy] = useState<"save" | "share" | "print" | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
@@ -29,10 +33,10 @@ export default function ResultDetail() {
     setSaved(null);
     try {
       if (what === "save") {
-        const name = await saveReportCard(card);
+        const name = await saveReportCard(card, logo, hi);
         if (name) setSaved(t(`Saved on your phone as ${name}`, `फ़ोन में ${name} नाम से सेव हुई`));
-      } else if (what === "share") await shareReportCard(card);
-      else await printReportCard(card);
+      } else if (what === "share") await shareReportCard(card, logo);
+      else await printReportCard(card, logo);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       // Closing the folder picker without choosing is not an error.

@@ -2,8 +2,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { Redirect } from "expo-router";
 import type { ColorValue } from "react-native";
 import { Tabs } from "expo-router/js-tabs";
+import type { Entitlements } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { Loading } from "@/components/ui";
+import { useApi } from "@/hooks/useApi";
 import { useLang } from "@/i18n";
 import { C } from "@/theme";
 
@@ -15,16 +17,23 @@ function icon(name: IconName, active: IconName) {
   return TabIcon;
 }
 
-/** The student portal: the same five tabs as the website's phone view (Today, Homework, Results, Timetable, Profile). */
+/**
+ * The student portal: the same five tabs as the website's phone view (Today, Homework, Results, Timetable, Profile).
+ * A tab whose module the school has switched off is hidden, as in the parent portal.
+ */
 export default function StudentLayout() {
   const { phase, me } = useAuth();
   const { t } = useLang();
+  const ent = useApi<Entitlements>(phase === "signedIn" && me?.kind === "student" ? "/me/entitlements" : null);
   if (phase === "loading") return <Loading />;
   // Signed out: the root layout closes these pages (useSignedOutGuard); never navigate from here too.
   if (phase !== "signedIn") return <Loading />;
   if (me?.must_reset_password) return <Redirect href="/change-password" />;
   // A parent's login opens the parent portal, never the student one.
   if (me?.kind === "guardian") return <Redirect href="/(parent)" />;
+
+  // Until the school's modules are known, show every tab (the pages themselves handle a switched-off module).
+  const on = (m: string) => !ent.data || ent.data.modules.includes(m);
 
   return (
     <Tabs
@@ -39,8 +48,8 @@ export default function StudentLayout() {
     >
       <Tabs.Screen name="index" options={{ title: t("Dashboard", "डैशबोर्ड"), tabBarIcon: icon("grid-outline", "grid") }} />
       <Tabs.Screen name="homework" options={{ title: t("Homework", "गृहकार्य"), tabBarIcon: icon("book-outline", "book") }} />
-      <Tabs.Screen name="results" options={{ title: t("Results", "परिणाम"), tabBarIcon: icon("bar-chart-outline", "bar-chart") }} />
-      <Tabs.Screen name="timetable" options={{ title: t("Timetable", "समय-सारणी"), tabBarIcon: icon("time-outline", "time") }} />
+      <Tabs.Screen name="results" options={{ title: t("Results", "परिणाम"), tabBarIcon: icon("bar-chart-outline", "bar-chart"), href: on("report_cards") ? undefined : null }} />
+      <Tabs.Screen name="timetable" options={{ title: t("Timetable", "समय-सारणी"), tabBarIcon: icon("time-outline", "time"), href: on("timetable") ? undefined : null }} />
       <Tabs.Screen name="profile" options={{ title: t("Profile", "प्रोफ़ाइल"), tabBarIcon: icon("person-outline", "person") }} />
     </Tabs>
   );

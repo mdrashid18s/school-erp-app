@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { router } from "expo-router";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { Text } from "@/components/Text";
 import { api, ApiError } from "@/api/client";
 import type { QueryThread, QueryTopic } from "@/api/types";
@@ -11,6 +12,7 @@ import { TOPICS } from "@/constants";
 import { useAuth } from "@/auth/AuthProvider";
 import { useLang } from "@/i18n";
 import { useChild } from "@/parent/ChildProvider";
+import { shortName } from "@/format";
 
 /** A new question to the school office: topic, subject and message. */
 export default function NewQuery() {
@@ -29,6 +31,8 @@ export default function NewQuery() {
 
   const send = async () => {
     if (!subject.trim() || !message.trim()) return setError(t("Please write a subject and your message.", "कृपया विषय और अपना संदेश लिखें।"));
+    if (subject.trim().length < 5 || !/\p{L}{2}/u.test(subject)) return setError(t("Write a clear subject in words (at least 5 characters).", "साफ़ विषय शब्दों में लिखें (कम से कम 5 अक्षर)।"));
+    if (message.trim().length < 10 || !/\p{L}{2}/u.test(message)) return setError(t("Write your message in words (at least 10 characters).", "अपना संदेश शब्दों में लिखें (कम से कम 10 अक्षर)।"));
     setBusy(true);
     setError(null);
     try {
@@ -54,7 +58,7 @@ export default function NewQuery() {
                   return (
                     <Pressable key={k.id} onPress={() => setKid(k.id)} disabled={busy} accessibilityRole="radio" accessibilityState={{ selected: on }}
                       style={{ borderWidth: 1, borderColor: on ? C.primary : C.edge, backgroundColor: on ? C.primaryXlight : C.white, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
-                      <Text style={{ color: on ? C.primaryDark : C.ink, fontWeight: "700" }}>🎒 {k.first_name}</Text>
+                      <Text style={{ color: on ? C.primaryDark : C.ink, fontWeight: "700" }}>🎒 {shortName(k.name, k.first_name)}</Text>
                     </Pressable>
                   );
                 })}

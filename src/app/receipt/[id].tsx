@@ -3,6 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import type { Receipt } from "@/api/types";
+import { useAuth } from "@/auth/AuthProvider";
 import { Text } from "@/components/Text";
 import { Button, Card, ErrorBox, Loading, Pill } from "@/components/ui";
 import { payMode, rupees } from "@/format";
@@ -15,6 +16,7 @@ import { C } from "@/theme";
 export default function ReceiptScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, hi } = useLang();
+  const logo = useAuth().school?.logo_url;
   const q = useApi<Receipt>(id ? `/parent/receipts/${id}` : null);
   const [busy, setBusy] = useState<"save" | "share" | "print" | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -28,10 +30,10 @@ export default function ReceiptScreen() {
     setSaved(null);
     try {
       if (what === "save") {
-        const name = await saveReceipt(r, hi);
+        const name = await saveReceipt(r, hi, logo);
         if (name) setSaved(t(`Saved on your phone as ${name}`, `फ़ोन में ${name} नाम से सेव हुई`));
-      } else if (what === "share") await shareReceipt(r, hi);
-      else await printReceipt(r, hi);
+      } else if (what === "share") await shareReceipt(r, hi, logo);
+      else await printReceipt(r, hi, logo);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (!/cancel/i.test(msg)) setError(`${t("Could not make the PDF", "PDF नहीं बन पाई")}: ${msg}`);

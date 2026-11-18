@@ -1,5 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { API_ORIGIN, API_URL } from "../config";
+import { newSession, openResponse, sealRequest } from "./secure";
 
 export class ApiError extends Error {
   constructor(
@@ -32,30 +33,49 @@ export const setUnauthorizedHandler = (fn: () => void) => {
   onUnauthorized = fn;
 };
 
+/** The secure channel answered "start again" (session unknown or clock out of sync): one fresh handshake, one retry. */
+const RETRY_CODES = ["ENC_SESSION", "ENC_STALE"];
+
 /**
  * Every call to the School ERP API goes through here. It adds the school (X-School-Code, because the app has no
- * school sub-domain like the website) and the login token, and turns error answers into an ApiError.
- * `school` overrides the saved school code (used while checking a code before it is saved).
+ * school sub-domain like the website) and turns error answers into an ApiError.
+ * The login token, the request body and the answer travel encrypted (src/api/secure.ts); the token is never in a
+ * plain header. `school` overrides the saved school code (used while checking a code before it is saved).
  */
-export async function api<T>(path: string, opts: { method?: string; body?: unknown; school?: string; auth?: boolean } = {}): Promise<T> {
+export async function api<T>(path: string, opts: { method?: string; body?: unknown; school?: string; auth?: boolean } = {}, retried = false): Promise<T> {
   const [token, saved] = await Promise.all([opts.auth === false ? null : storage.token(), storage.school()]);
   const school = opts.school ?? saved;
+  const method = (opts.method ?? (opts.body ? "POST" : "GET")).toUpperCase();
+  const url = API_URL + path;
   let res: Response;
+  let nonce: string;
   try {
-    res = await fetch(API_URL + path, {
-      method: opts.method ?? (opts.body ? "POST" : "GET"),
+    const sealed = await sealRequest(method, url, token, opts.body);
+    nonce = sealed.nonce;
+    res = await fetch(url, {
+      method,
       headers: {
         Accept: "application/json",
-        ...(opts.body ? { "Content-Type": "application/json" } : {}),
+        ...(sealed.body ? { "Content-Type": "application/json" } : {}),
         ...(school ? { "X-School-Code": school } : {}),
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...sealed.headers,
       },
-      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      body: sealed.body,
     });
   } catch {
     throw new ApiError(0, "NETWORK", "Cannot reach the school server. Check your internet connection.");
   }
-  const data = await res.json().catch(() => ({}));
+  const raw = await res.json().catch(() => ({}));
+  if (!retried && RETRY_CODES.includes(raw?.code)) {
+    await newSession().catch(() => {});
+    return api<T>(path, opts, true);
+  }
+  let data: { code?: string; message?: string; errors?: Record<string, string[]> } & Record<string, unknown>;
+  try {
+    data = await openResponse(raw, nonce);
+  } catch {
+    throw new ApiError(res.status, "ENC_BAD", "The answer from the server could not be read.");
+  }
   if (res.status === 401 && token) onUnauthorized();
   if (!res.ok) {
     const first = data.errors ? (Object.values(data.errors)[0] as string[] | undefined)?.[0] : undefined;

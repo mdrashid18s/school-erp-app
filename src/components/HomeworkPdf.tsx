@@ -1,7 +1,8 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as DocumentPicker from "expo-document-picker";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { api, ApiError } from "../api/client";
 import { openProtectedFile, uploadFile } from "../api/files";
 import type { Homework } from "../api/types";

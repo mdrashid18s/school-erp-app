@@ -5,8 +5,9 @@ import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
+import { shortName } from "@/format";
 import { useLang } from "@/i18n";
-import { useChild } from "@/parent/ChildProvider";
+import { familyPath, useChild } from "@/parent/ChildProvider";
 import { C } from "@/theme";
 
 /**
@@ -16,7 +17,7 @@ import { C } from "@/theme";
 export default function ParentHomework() {
   const { t, hi } = useLang();
   const { current } = useChild();
-  const q = useApi<{ homework: Homework[] }>(current ? `/parent/children/${current.id}/homework` : null);
+  const q = useApi<{ homework: Homework[] }>(familyPath(current?.id ?? null, "/homework"));
 
   if (q.isLoading) return <Loading />;
   const list = q.data?.homework ?? [];
@@ -26,7 +27,7 @@ export default function ParentHomework() {
   return (
     <Screen
       title={t("Homework", "गृहकार्य")}
-      sub={current ? `${current.first_name} · ${todo.length} ${t("pending", "बाकी")} · ${done.length} ${t("done", "पूरे")}` : undefined}
+      sub={current ? `${shortName(current.name, current.first_name)} ·${todo.length} ${t("pending", "बाकी")} · ${done.length} ${t("done", "पूरे")}` : undefined}
       refreshing={q.isRefetching}
       onRefresh={q.refetch}
     >

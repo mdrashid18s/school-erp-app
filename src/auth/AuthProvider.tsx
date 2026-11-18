@@ -1,8 +1,14 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { AppState } from "react-native";
 import { api, ApiError, setUnauthorizedHandler, storage } from "../api/client";
 import type { Me, School } from "../api/types";
+import { resetSession } from "../api/secure";
+import { unregisterPush } from "../push";
+import { flushActivity, setActivityTracking } from "../activity";
+import { useDialog } from "../components/Dialog";
+import { useLang } from "../i18n";
 
 type Phase = "loading" | "signedOut" | "signedIn";
 
@@ -42,16 +48,64 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState(0);
 
   const qc = useQueryClient();
+  const dialog = useDialog();
+  const { t } = useLang();
+  // The phase right now (state updates later), and whether this login is already ending (Log out pressed, or the
+  // popup already shown), so two "login ended" signals at once, or a Log out, never show a second popup.
+  const phaseRef = useRef(phase);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+  const ending = useRef(false);
+
   const clear = useCallback(async () => {
+    ending.current = true;
     await storage.setToken(null);
+    // A new login starts with a new secure session (new keys).
+    await resetSession();
     // Nothing of this person's data may show to whoever signs in next on this phone.
     qc.clear();
     setMe(null);
     setPhase("signedOut");
   }, [qc]);
 
+  /**
+   * The login ended without the person pressing Log out (its time ran out, or the office signed them out): back to
+   * sign-in, with a popup saying why, so it never looks like the app just closed by itself.
+   */
+  const expire = useCallback(async () => {
+    const wasSignedIn = phaseRef.current === "signedIn" && !ending.current;
+    await clear();
+    if (!wasSignedIn) return;
+    void dialog({
+      alert: true,
+      icon: "time-outline",
+      title: t("Session expired", "सत्र समाप्त हो गया"),
+      message: t(
+        "You were signed out for your safety because your session timed out. Please sign in again to continue.",
+        "सुरक्षा के लिए आपका सत्र समाप्त होने पर आपको साइन आउट कर दिया गया। जारी रखने के लिए कृपया फिर से साइन इन करें।",
+      ),
+      confirmText: t("Sign in again", "फिर से साइन इन करें"),
+    });
+  }, [clear, dialog, t]);
+
   // A 401 anywhere (token expired, logged out from the office) brings the person back to sign-in.
-  useEffect(() => setUnauthorizedHandler(() => void clear()), [clear]);
+  useEffect(() => setUnauthorizedHandler(() => void expire()), [expire]);
+  // The login ends at a set time: sign out right then, even if nothing is loading. Timers stop while the app is in
+  // the background, so the time is checked again whenever it comes back to the front.
+  const expiresAt = me?.token_expires_at ? Date.parse(me.token_expires_at) : NaN;
+  useEffect(() => {
+    if (phase !== "signedIn" || Number.isNaN(expiresAt)) return;
+    const check = () => {
+      if (Date.now() >= expiresAt) void expire();
+    };
+    const timer = setTimeout(check, Math.max(0, expiresAt - Date.now()) + 500);
+    const sub = AppState.addEventListener("change", (s) => s === "active" && check());
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, [phase, expiresAt, expire]);
 
   // On start: a saved login is checked with the server.
   useEffect(() => {
@@ -88,6 +142,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
     // A parent of several children chooses again after every sign-in (as on the website).
     await AsyncStorage.removeItem(`parent.chosen.${m.id}`).catch(() => {});
+    ending.current = false; // a new login: its own end will show the popup again
     setSchoolCode(c);
     setSchool(s);
     setMe(m);
@@ -97,6 +152,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [qc]);
 
   const signOut = useCallback(async () => {
+    ending.current = true; // the person chose to leave: no "session expired" popup
+    await flushActivity(); // the last screens and presses (the Log out press too), while the login still works
+    setActivityTracking(false);
+    await unregisterPush(); // first, while the login still works: this phone stops getting this person's notifications
     await api("/auth/logout", { method: "POST", body: {} }).catch(() => {});
     await clear();
   }, [clear]);

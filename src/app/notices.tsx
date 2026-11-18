@@ -2,14 +2,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "@/api/client";
 import { openProtectedFile } from "@/api/files";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { Text } from "@/components/Text";
 import type { Notice, NoticeSummary } from "@/api/types";
 import { Button, Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { useAuth } from "@/auth/AuthProvider";
 import { useLang } from "@/i18n";
-import { useChild } from "@/parent/ChildProvider";
+import { familyPath, useChild, useFamilyChildId } from "@/parent/ChildProvider";
 import { C } from "@/theme";
 
 const KIND: Record<string, [string, string]> = {
@@ -18,18 +19,18 @@ const KIND: Record<string, [string, string]> = {
 };
 
 /**
- * Announcements, like the website: "Your announcements" (sent by name) and "Announcements" (class / school). A student
- * sees their own; a parent sees the current child's (?child=…, checked on the server to be their own child).
+ * Announcements, like the website: "Your announcements" (sent by name) and "Announcements" (class / school).
+ * One screen and one API for a student and a parent: /family/children/{id}/notices… (the student's own id, or the
+ * parent's current child). Only the student's own opening marks a notice read (the server decides).
  */
 export default function Notices() {
   const { t, hi } = useLang();
   const { me } = useAuth();
   const { current } = useChild();
   const parent = me?.kind === "guardian";
-  const child = parent ? current?.id ?? null : null;
-  // The same API for both, under /parent with ?child= for a parent.
-  const at = (p: string) => (parent ? `/parent/notices${p}${p.includes("?") ? "&" : "?"}child=${child}` : `/student/notices${p}`);
-  const q = useApi<NoticeSummary>(parent && !child ? null : at("/summary"));
+  const child = useFamilyChildId();
+  const at = (p: string) => familyPath(child, `/notices${p}`)!;
+  const q = useApi<NoticeSummary>(familyPath(child, "/notices/summary"));
   const [tab, setTab] = useState<"personal" | "general">("personal");
   const [open, setOpen] = useState<string | null>(null);
   const [fileBusy, setFileBusy] = useState<string | null>(null);

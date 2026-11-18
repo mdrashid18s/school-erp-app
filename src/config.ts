@@ -14,5 +14,11 @@ if (!__DEV__ && !API_URL.startsWith("https://")) {
   throw new Error("EXPO_PUBLIC_API_URL must be an https:// address in a release build.");
 }
 
+/**
+ * The public half of the server's signing key (php artisan app-channel:keygen). It is public on purpose: it lets the
+ * app check that the encrypted channel's handshake really comes from our server. Required in release builds.
+ */
+export const API_SIGNING_KEY = process.env.EXPO_PUBLIC_API_SIGNING_KEY ?? "";
+
 /** The server part of API_URL, for files the API returns as paths ("/api/v1/school/logo"). */
 export const API_ORIGIN = API_URL.replace(/\/api\/v1$/, "");

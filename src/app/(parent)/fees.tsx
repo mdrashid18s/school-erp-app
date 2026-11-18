@@ -1,13 +1,14 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { api, ApiError } from "@/api/client";
 import type { ChildFees, Entitlements, FeeGroup, ParentFees, PayStart } from "@/api/types";
 import { Screen, Section } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { Button, Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "@/components/ui";
-import { payMode, rupees } from "@/format";
+import { payMode, rupees, shortName } from "@/format";
 import { useApi } from "@/hooks/useApi";
 import { useLang } from "@/i18n";
 import { useChild } from "@/parent/ChildProvider";
@@ -91,7 +92,7 @@ export default function Fees() {
       {data && data.children.length > 1 && online && all > 0 && (
         <View style={st.payAll}>
           <Text style={st.payAllTitle}>{t("Pay for all children", "सभी बच्चों की फ़ीस एक साथ")}</Text>
-          <Text style={st.muted}>{payable.filter((c) => selectedFor(c) > 0).map((c) => `${c.name.split(" ")[0]} ${rupees(selectedFor(c))}`).join(" · ")}</Text>
+          <Text style={st.muted}>{payable.filter((c) => selectedFor(c) > 0).map((c) => `${shortName(c.name)} ${rupees(selectedFor(c))}`).join(" · ")}</Text>
           <Text style={[st.muted, { fontSize: 12.5 }]}>{t("One payment, a separate receipt for each child.", "एक भुगतान, हर बच्चे की अलग रसीद।")}</Text>
           <Button title={`${t("Pay", "भुगतान करें")} ${rupees(all)} ${t("by UPI", "UPI से")}`} onPress={() => void pay(payable)} busy={busy} style={{ marginTop: 10 }} />
         </View>
@@ -102,7 +103,7 @@ export default function Fees() {
           {/* The year's progress */}
           <Card>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-              <Text style={{ fontSize: 15, fontWeight: "700", color: C.ink }}>{child.name.split(" ")[0]} · {child.year.name}</Text>
+              <Text style={{ fontSize: 15, fontWeight: "700", color: C.ink }}>{shortName(child.name)} · {child.year.name}</Text>
               <Text style={{ fontSize: 13, color: C.muted }}>{rupees(child.totals.paid_paise)} / {rupees(child.totals.year_total_paise)}</Text>
             </View>
             {child.totals.year_total_paise > 0 && (

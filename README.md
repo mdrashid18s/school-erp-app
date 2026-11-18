@@ -39,10 +39,12 @@ and the **Expo Go** app on a phone (or an Android emulator).
 ```bash
 npm install
 cp .env.example .env      # then set EXPO_PUBLIC_API_URL
-npx expo start --lan
+npx expo start --lan --go # for Expo Go
+npx expo start --lan      # for the development build (see Push notifications)
 ```
 
-Scan the QR code with Expo Go. The phone and the computer must be on the same Wi-Fi.
+Scan the QR code with Expo Go (or the development build). The phone and the computer must be on the same Wi-Fi.
+Everything except push notifications works in Expo Go.
 
 ### Pointing the app at the API
 
@@ -57,6 +59,30 @@ Scan the QR code with Expo Go. The phone and the computer must be on the same Wi
 Run the API so the phone can reach it: `php artisan serve --host=0.0.0.0 --port=8002`.
 Check from the phone's browser: `http://<IP>:8002/api/v1/health` should show `{"ok":true}`.
 If the computer's Wi-Fi IP changes, update `.env` and restart Expo with `npx expo start --lan -c`.
+
+## Push notifications
+
+The server sends a notification when the school sends a notice or homework, when a personal notice is posted
+(fee received, results), when the school replies to a question, and when a child is marked absent (to the parents).
+Personal ones only say that something new is waiting; the details are read in the app. Tapping a notification opens
+its page (and, for a parent, switches to that child).
+
+How it works: after sign-in the app asks for permission, gets the phone's Expo push token and registers it with the
+API (`POST /me/devices`); at log out it removes it (`DELETE /me/devices`). The API sends through Expo's push service,
+which passes the notification to Google (FCM) or Apple (APNs). Code: `src/push.ts`, `src/hooks/usePushSetup.ts`.
+
+Push does not work in Expo Go on Android. One-time setup for a development build:
+
+1. Create an Expo account and run `npm i -g eas-cli`, `eas login`, then `eas init` in this folder (adds the project id).
+2. Firebase console: create a project, add an Android app with package `com.schoolerp.app`, download
+   `google-services.json` into this folder (it is git-ignored and picked up by `app.config.js`).
+3. Firebase → Project settings → Service accounts → generate a private key, then `eas credentials` → Android →
+   Google Service Account → upload it for FCM V1. Keep that key file private.
+4. `eas build --profile development --platform android`, install the APK on the phone, then `npx expo start --lan`.
+5. On the API server set `PUSH_DRIVER=expo` (the default `log` only writes notifications to the log) and keep the
+   queue running (the scheduler's `queue:work`).
+
+iPhone needs an Apple Developer account; `eas credentials` then sets up the push key.
 
 ## Scripts
 
@@ -91,17 +117,27 @@ src/
 
 ## Security
 
-- Every request goes through `src/api/client.ts`, which adds the school code and the login token.
+- **Encrypted channel** (`src/api/secure.ts`, server: `AppChannel` + `EncryptedChannel` middleware). It runs on top
+  of HTTPS and also protects plain-http local testing:
+  - Before the first request, the app and the API agree a key (P-256 ECDH + HKDF-SHA256). The API signs its half
+    with its signing key, and the app checks it with `EXPO_PUBLIC_API_SIGNING_KEY`, so a fake server cannot step in.
+    The AES key itself never travels.
+  - Every request seals the login token, the time, a one-time nonce, the method and the path with AES-256-GCM
+    (`X-Enc-Auth`). JSON bodies are sealed too, and JSON answers come back sealed. The token is never in a plain header.
+  - The API refuses a request that was changed, sent twice, sent to another URL or is more than 5 minutes old.
+  - The secure session ends at log out. The app makes a new one by itself when the server asks.
+  - Files (PDF upload and download) carry the sealed login; the file itself relies on HTTPS.
+- Every request goes through `src/api/client.ts`, which adds the school code and seals the rest.
   All permission checks happen on the server; the app cannot skip them.
 - The login token is kept in the phone's secure store (Android Keystore / iOS Keychain), never in plain storage,
   and is deleted on the server at log out.
 - The app's data cache is cleared at sign-in and sign-out, so the next person on the same phone sees nothing old.
 - Release builds refuse to start unless the API address is `https`. Plain `http` is only for local development.
-- The app holds no secrets: `.env` contains only the API address. Do not put keys or passwords in it,
+- The app holds no secrets: `.env` contains only the API address and the API's public signing key. Do not put
+  private keys or passwords in it,
   because everything in `EXPO_PUBLIC_*` is built into the app.
 - Do not commit `.env`, signing keys or keystores (already in `.gitignore`).
 
 ## Notes
 
-- Push notifications are not added yet; new announcements show when the app is opened.
 - Homework PDF upload and PDF saving are written to work inside Expo Go (they copy files into the app's own folder first).

@@ -1,15 +1,18 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
+import { goBack } from "@/nav";
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { ApiError, mediaUrl } from "@/api/client";
 import type { School } from "@/api/types";
 import { homeHref, normaliseCode, StaffLoginError, useAuth } from "@/auth/AuthProvider";
 import { LanguageMenu } from "@/components/LanguageMenu";
-import { Button, ErrorBox, Field } from "@/components/ui";
+import { Button, ErrorBox, Field, PasswordField } from "@/components/ui";
+import { cleanLoginId, loginIdError, loginPasswordError } from "@/format";
 import { useLang } from "@/i18n";
 import { C, R } from "@/theme";
 
@@ -26,7 +29,7 @@ export default function SignIn() {
   const [check, setCheck] = useState<Check>({ state: "idle" });
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ identifier?: string | null; password?: string | null }>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const seq = useRef(0);
@@ -59,7 +62,9 @@ export default function SignIn() {
   const ready = check.state === "ok";
   const submit = async () => {
     if (!ready || busy) return;
-    if (!identifier.trim() || !password) return setError(t("Enter your login ID and password.", "अपनी लॉगिन आईडी और पासवर्ड डालें।"));
+    const fe = { identifier: loginIdError(identifier, t), password: loginPasswordError(password, t) };
+    setFieldErrors(fe);
+    if (fe.identifier || fe.password) return;
     setBusy(true);
     setError(null);
     try {
@@ -85,7 +90,7 @@ export default function SignIn() {
           <View style={s.band}>
             <View style={s.bubble} />
             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
-              <Pressable onPress={() => router.back()} hitSlop={12} style={s.back} accessibilityLabel={t("Back", "वापस")}>
+              <Pressable onPress={() => goBack("/")} hitSlop={12} style={s.back} accessibilityLabel={t("Back", "वापस")}>
                 <Ionicons name="chevron-back" size={22} color={C.white} />
                 <Text style={{ color: C.white, fontWeight: "600", fontSize: 15 }}>{t("Back", "वापस")}</Text>
               </Pressable>
@@ -146,27 +151,24 @@ export default function SignIn() {
                 <Field
                   label={t("Login ID", "लॉगिन आईडी")}
                   value={identifier}
-                  onChangeText={setIdentifier}
-                  placeholder={t("Admission no. or mobile number", "प्रवेश संख्या या मोबाइल नंबर")}
+                  onChangeText={(v) => { setIdentifier(cleanLoginId(v)); setFieldErrors((e) => ({ ...e, identifier: null })); setError(null); }}
+                  placeholder={t("Admission no., mobile number or email", "प्रवेश संख्या, मोबाइल नंबर या ईमेल")}
                   autoCapitalize="none"
                   autoCorrect={false}
+                  maxLength={150}
                   editable={ready && !busy}
                   textContentType="username"
+                  error={fieldErrors.identifier}
                 />
-                <Field
+                <PasswordField
                   label={t("Password", "पासवर्ड")}
                   value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry={!show}
-                  autoCapitalize="none"
+                  onChangeText={(v) => { setPassword(v); setFieldErrors((e) => ({ ...e, password: null })); setError(null); }}
+                  maxLength={100}
                   editable={ready && !busy}
                   textContentType="password"
                   onSubmitEditing={submit}
-                  right={
-                    <Pressable onPress={() => setShow((v) => !v)} hitSlop={10} style={{ paddingHorizontal: 14 }} accessibilityLabel={show ? t("Hide password", "पासवर्ड छिपाएँ") : t("Show password", "पासवर्ड दिखाएँ")}>
-                      <Ionicons name={show ? "eye-off-outline" : "eye-outline"} size={22} color={C.muted} />
-                    </Pressable>
-                  }
+                  error={fieldErrors.password}
                 />
               </View>
 

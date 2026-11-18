@@ -8,9 +8,11 @@
     "scheme": "schoolerp",
     "userInterfaceStyle": "light",
     "ios": {
-      "icon": "./assets/expo.icon"
+      "icon": "./assets/expo.icon",
+      "bundleIdentifier": "com.schoolerp.app"
     },
     "android": {
+      "package": "com.schoolerp.app",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -34,7 +36,13 @@
         }
       ],
       "expo-secure-store",
-      "expo-sharing"
+      "expo-sharing",
+      [
+        "expo-notifications",
+        {
+          "color": "#0b68b0"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -66,6 +66,19 @@ export function ChildProvider({ children }: { children: React.ReactNode }) {
 
 export const useChild = () => useContext(ChildContext);
 
+/**
+ * Whose school data the family pages show: a parent's current child, or the signed-in student themself.
+ * Every such page calls the same API with it: /family/children/{id}/… (the server checks it is allowed).
+ */
+export function useFamilyChildId(): string | null {
+  const { me } = useAuth();
+  const { current } = useChild();
+  return me?.kind === "guardian" ? (current?.id ?? null) : me?.kind === "student" ? (me.profile?.id ?? null) : null;
+}
+
+/** "/family/children/{id}/results?list=1" for the current child (null until it is known). */
+export const familyPath = (childId: string | null, rest: string) => (childId ? `/family/children/${childId}${rest}` : null);
+
 /** "Class 2-A" / "कक्षा 2-A" (empty when the child has no class this year). */
 export const kidClass = (k: { class_name: string | null; section_name: string | null } | null | undefined, hi: boolean) =>
   k?.class_name ? `${hi ? "कक्षा" : "Class"} ${k.class_name}${k.section_name ? `-${k.section_name}` : ""}` : "";

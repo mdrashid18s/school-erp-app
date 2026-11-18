@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { Text } from "@/components/Text";
 import type { QueryRow } from "@/api/types";
 import { Button, Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "@/components/ui";

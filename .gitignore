@@ -23,6 +23,8 @@ expo-env.d.ts
 *.mobileprovision
 google-services.json
 GoogleService-Info.plist
+*firebase-adminsdk*.json
+service-account*.json
 
 # environment - the real .env holds your machine's address; share .env.example instead
 .env

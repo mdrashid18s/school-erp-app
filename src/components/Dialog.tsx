@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { useLang } from "../i18n";
 import { C } from "../theme";
 import { Text } from "./Text";

@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { router } from "expo-router";
+import { goBack } from "@/nav";
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, Switch, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { api, ApiError } from "@/api/client";
 import { useAuth } from "@/auth/AuthProvider";
 import { Text } from "@/components/Text";
 import { Button, Card, ErrorBox, Field } from "@/components/ui";
-import { cleanName, cleanPhone, isMobile, RELATIONS } from "@/format";
+import { cleanName, cleanPhone, mobileError, nameError, RELATIONS } from "@/format";
 import { useLang } from "@/i18n";
 import { C } from "@/theme";
 
@@ -22,8 +23,10 @@ export default function ParentAdd() {
 
   const save = async () => {
     const e: Record<string, string> = {};
-    if (!f.full_name.trim()) e.full_name = t("Name is required", "नाम आवश्यक है");
-    if (!isMobile(f.phone)) e.phone = t("Enter a valid 10-digit mobile number", "मान्य 10 अंकों का मोबाइल नंबर डालें");
+    const nameErr = nameError(f.full_name, t, { max: 150 });
+    if (nameErr) e.full_name = nameErr;
+    const phoneErr = mobileError(f.phone, t, true);
+    if (phoneErr) e.phone = phoneErr;
     else if (f.phone === (me?.profile?.phone ?? me?.phone)) e.phone = t("This is your own number. Enter the other parent's mobile number.", "यह आपका अपना नंबर है। दूसरे अभिभावक का मोबाइल नंबर डालें।");
     setErrors(e);
     if (Object.keys(e).length) return;
@@ -32,7 +35,7 @@ export default function ParentAdd() {
     try {
       await api("/parent/guardians", { body: { full_name: f.full_name.trim(), phone: f.phone, relation: f.relation, is_primary_contact: f.primary } });
       await qc.invalidateQueries({ queryKey: ["/parent/guardians"] });
-      router.back();
+      goBack("/(parent)/profile");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t("Could not add.", "जोड़ा नहीं जा सका।"));
       setBusy(false);
@@ -44,8 +47,8 @@ export default function ParentAdd() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 32 }} keyboardShouldPersistTaps="handled">
         <Card>
           <Text style={{ color: C.muted, fontSize: 13.5, marginBottom: 14 }}>{t("The other parent is added to all your children.", "दूसरे माता/पिता को आपके सभी बच्चों से जोड़ा जाएगा।")}</Text>
-          <Field label={`${t("Full name", "पूरा नाम")} *`} value={f.full_name} onChangeText={(v) => setF((s) => ({ ...s, full_name: cleanName(v) }))} error={errors.full_name} maxLength={150} editable={!busy} />
-          <Field label={`${t("Mobile", "मोबाइल")} *`} value={f.phone} onChangeText={(v) => setF((s) => ({ ...s, phone: cleanPhone(v) }))} error={errors.phone} keyboardType="phone-pad" placeholder="98765 43210" editable={!busy} />
+          <Field label={`${t("Full name", "पूरा नाम")} *`} value={f.full_name} onChangeText={(v) => { setF((s) => ({ ...s, full_name: cleanName(v) })); setErrors((x) => ({ ...x, full_name: "" })); }} error={errors.full_name} maxLength={150} autoCapitalize="words" autoCorrect={false} editable={!busy} />
+          <Field label={`${t("Mobile", "मोबाइल")} *`} value={f.phone} onChangeText={(v) => { setF((s) => ({ ...s, phone: cleanPhone(v) })); setErrors((x) => ({ ...x, phone: "" })); }} error={errors.phone} keyboardType="number-pad" maxLength={10} placeholder="98765 43210" editable={!busy} />
 
           <Text style={{ fontSize: 14, fontWeight: "700", color: C.ink, marginBottom: 8 }}>{t("Relation", "संबंध")} *</Text>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 }}>
@@ -70,7 +73,7 @@ export default function ParentAdd() {
 
           {error && <ErrorBox message={error} />}
           <Button title={t("Add parent", "अभिभावक जोड़ें")} onPress={() => void save()} busy={busy} />
-          <Button title={t("Cancel", "रद्द करें")} tone="ghost" onPress={() => router.back()} disabled={busy} style={{ marginTop: 10 }} />
+          <Button title={t("Cancel", "रद्द करें")} tone="ghost" onPress={() => goBack("/(parent)/profile")} disabled={busy} style={{ marginTop: 10 }} />
         </Card>
       </ScrollView>
     </KeyboardAvoidingView>

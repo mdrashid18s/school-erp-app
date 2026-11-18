@@ -21,6 +21,8 @@ export type Me = {
   id: string;
   kind: "staff" | "guardian" | "student";
   must_reset_password: boolean;
+  /** When this login ends (ISO time); the app signs out then. */
+  token_expires_at?: string | null;
   roles: string[];
   phone: string | null;
   email: string | null;
@@ -54,6 +56,8 @@ export type ParentHomeCard = {
   attendance?: { today: string | null; marked_at: string | null; percent: number | null };
   fees?: { balance_paise: number; overdue_paise: number; next: { name: string | null; due_on: string; balance_paise: number; status: string; overdue_days: number; late_fine_paise: number } | null };
   homework: Homework[];
+  /** Current homework the child has not ticked done (the list above holds only the newest two). */
+  homework_pending?: number;
   notice: NoticeBrief | null;
   result?: { term_id: string; name: string; percent: number; rank: number | null; class_size: number | null } | null;
 };

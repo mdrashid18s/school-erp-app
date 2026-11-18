@@ -1,15 +1,18 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
+import { goBack } from "@/nav";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Pressable, ScrollView, View } from "react-native";
+import { ScrollView, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { Text } from "@/components/Text";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, ApiError } from "@/api/client";
 import { homeHref, useAuth } from "@/auth/AuthProvider";
 import { useDialog } from "@/components/Dialog";
 import { LanguageMenu } from "@/components/LanguageMenu";
-import { Button, Card, ErrorBox, Field } from "@/components/ui";
+import { Button, Card, ErrorBox, PasswordField, PasswordStrength } from "@/components/ui";
+import { passwordChecks } from "@/format";
 import { useLang } from "@/i18n";
 import { C } from "@/theme";
 
@@ -26,8 +29,11 @@ export default function ChangePassword() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const rules = passwordChecks(f.next, t);
   const save = async () => {
-    if (f.next.length < 8) return setError(t("The new password must be at least 8 characters.", "नया पासवर्ड कम से कम 8 अक्षर का होना चाहिए।"));
+    if (!f.current) return setError(forced ? t("Enter the temporary password.", "अस्थायी पासवर्ड डालें।") : t("Enter your current password.", "मौजूदा पासवर्ड डालें।"));
+    if (!rules.every((r) => r.ok)) return setError(t(`The new password is not strong enough. Add: ${rules.find((r) => !r.ok)?.label ?? ""}`, `नया पासवर्ड पर्याप्त मज़बूत नहीं है। जोड़ें: ${rules.find((r) => !r.ok)?.label ?? ""}`));
+    if (f.next === f.current) return setError(t("The new password must be different from the current one.", "नया पासवर्ड मौजूदा पासवर्ड से अलग होना चाहिए।"));
     if (f.next !== f.confirm) return setError(t("The two new passwords do not match.", "दोनों नए पासवर्ड एक जैसे नहीं हैं।"));
     setBusy(true);
     setError(null);
@@ -54,7 +60,7 @@ export default function ChangePassword() {
       <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
           {!forced ? (
-            <Pressable onPress={() => router.back()} hitSlop={12} style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }} accessibilityLabel={t("Back", "वापस")}>
+            <Pressable onPress={() => goBack(homeHref(me))} hitSlop={12} style={{ flexDirection: "row", alignItems: "center", minHeight: 44 }} accessibilityLabel={t("Back", "वापस")}>
               <Ionicons name="chevron-back" size={22} color={C.primary} />
               <Text style={{ color: C.primary, fontWeight: "700", fontSize: 15 }}>{t("Back", "वापस")}</Text>
             </Pressable>
@@ -68,9 +74,17 @@ export default function ChangePassword() {
             : t("Enter your current password, then the new one.", "मौजूदा पासवर्ड डालें, फिर नया पासवर्ड।")}
         </Text>
         <Card>
-          <Field label={forced ? t("Temporary password", "अस्थायी पासवर्ड") : t("Current password", "मौजूदा पासवर्ड")} secureTextEntry value={f.current} onChangeText={(v) => setF({ ...f, current: v })} />
-          <Field label={t("New password (8 or more characters)", "नया पासवर्ड (8 या अधिक अक्षर)")} secureTextEntry value={f.next} onChangeText={(v) => setF({ ...f, next: v })} />
-          <Field label={t("Type the new password again", "नया पासवर्ड दोबारा लिखें")} secureTextEntry value={f.confirm} onChangeText={(v) => setF({ ...f, confirm: v })} />
+          <PasswordField label={forced ? t("Temporary password", "अस्थायी पासवर्ड") : t("Current password", "मौजूदा पासवर्ड")} value={f.current} maxLength={100} onChangeText={(v) => { setF({ ...f, current: v }); setError(null); }} />
+          {/* A new password can never hold a space: it is not even typed in. */}
+          <PasswordField label={t("New password", "नया पासवर्ड")} value={f.next} maxLength={64} onChangeText={(v) => { setF({ ...f, next: v.replace(/\s/g, "") }); setError(null); }} />
+          <PasswordStrength value={f.next} rules={rules} t={t} />
+          <PasswordField
+            label={t("Type the new password again", "नया पासवर्ड दोबारा लिखें")}
+            value={f.confirm}
+            maxLength={64}
+            onChangeText={(v) => { setF({ ...f, confirm: v.replace(/\s/g, "") }); setError(null); }}
+            error={f.confirm && f.confirm !== f.next ? t("Does not match the new password", "नए पासवर्ड से मेल नहीं खाता") : null}
+          />
           {error && <ErrorBox message={error} />}
           <Button title={t("Save password", "पासवर्ड सेव करें")} onPress={save} busy={busy} />
           {forced && <Button title={t("Log out", "लॉग आउट")} tone="ghost" onPress={() => void logout()} style={{ marginTop: 10 }} />}

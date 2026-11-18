@@ -1,9 +1,11 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import type { ResultTerm } from "../api/types";
 import { useApi } from "../hooks/useApi";
 import { useLang } from "../i18n";
+import { familyPath, useFamilyChildId } from "../parent/ChildProvider";
 import { band } from "../scoreBand";
 import { C } from "../theme";
 import { Screen } from "./Screen";
@@ -12,12 +14,13 @@ import { Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "./ui";
 
 /**
  * Results: one card per published exam (Half-yearly, Final…), newest first, with its dates; tap to open the report card.
- * The student's own (`child` empty) or, for a parent, one child's.
+ * The same screen and the same API for a student and a parent: /family/children/{id}/results (the student's own id,
+ * or the parent's current child).
  */
-export function ResultsList({ title, sub, child }: { title: string; sub?: string; child?: string | null }) {
+export function ResultsList({ title, sub }: { title: string; sub?: string }) {
   const { t: tr, hi } = useLang();
-  const path = child === undefined ? "/student/results?list=1" : child ? `/parent/children/${child}/results?list=1` : null;
-  const q = useApi<{ terms: ResultTerm[] }>(path);
+  const child = useFamilyChildId();
+  const q = useApi<{ terms: ResultTerm[] }>(familyPath(child, "/results?list=1"));
   if (q.isLoading) return <Loading />;
   const terms = q.data?.terms ?? [];
   const count = terms.length ? `${terms.length} ${tr(terms.length > 1 ? "exams published" : "exam published", "परीक्षा परिणाम जारी")}` : undefined;
@@ -32,6 +35,7 @@ export function ResultsList({ title, sub, child }: { title: string; sub?: string
           <Pressable
             key={t.id}
             onPress={() => router.push({ pathname: "/result/[id]", params: { id: t.id, name: t.name, ...(child ? { child } : {}) } })}
+            disabled={!child}
             accessibilityRole="button"
             accessibilityLabel={`${tr("Open", "खोलें")} ${t.name}`}
           >

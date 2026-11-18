@@ -1,6 +1,7 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Pressable } from "@/components/Tap";
 import { api, ApiError } from "@/api/client";
 import type { AttendanceMonth } from "@/api/types";
 import { Screen } from "@/components/Screen";
@@ -9,10 +10,11 @@ import { Button, Card, ErrorBox, Loading } from "@/components/ui";
 import { shiftMonth, thisMonth } from "@/format";
 import { useApi } from "@/hooks/useApi";
 import { dateLocale, useLang } from "@/i18n";
-import { useChild } from "@/parent/ChildProvider";
+import { familyPath, useChild } from "@/parent/ChildProvider";
 import { C, R } from "@/theme";
 
-// The calendar's day colours, as on the website (P present, A absent, L late, HD half day, LV leave, H holiday).
+// The calendar's day colours, as on the website (P present, A absent, L late, HD half day, LV leave, H holiday);
+// the colour alone shows the status, no letter.
 const CELL: Record<string, [string, string]> = {
   P: ["#e3f6ee", "#047857"], A: ["#fdecec", C.red], L: [C.sand, C.sandInk], HD: [C.sand, C.sandInk], LV: [C.primaryXlight, C.primaryDark],
   H: [C.wash, C.muted], F: [C.white, "#9aa4b2"], "": [C.white, C.muted],
@@ -23,7 +25,7 @@ export default function ParentAttendance() {
   const { t, hi } = useLang();
   const { current } = useChild();
   const [month, setMonth] = useState(thisMonth());
-  const q = useApi<AttendanceMonth>(current ? `/parent/children/${current.id}/attendance?month=${month}` : null, { keepPrevious: true });
+  const q = useApi<AttendanceMonth>(familyPath(current?.id ?? null, `/attendance?month=${month}`), { keepPrevious: true });
   const d = q.data;
 
   if (q.isLoading && !d) return <Loading />;
@@ -31,6 +33,9 @@ export default function ParentAttendance() {
   const heads = [1, 2, 3, 4, 5, 6, 7].map((w) => new Date(2024, 0, w).toLocaleDateString(dateLocale(hi), { weekday: "narrow" }));
   const title = new Date(`${month}-01T00:00:00`).toLocaleDateString(dateLocale(hi), { month: "long", year: "numeric" });
   const atLatest = month >= thisMonth();
+  const status: Record<string, string> = {
+    P: t("Present", "उपस्थित"), A: t("Absent", "अनुपस्थित"), L: t("Late", "देर से"), HD: t("Half day", "आधा दिन"), LV: t("Leave", "छुट्टी"), H: t("Holiday", "छुट्टी"),
+  };
 
   return (
     <Screen title={t("Attendance", "उपस्थिति")} sub={current?.name} refreshing={q.isRefetching} onRefresh={q.refetch}>
@@ -59,11 +64,12 @@ export default function ParentAttendance() {
             {Array.from({ length: (d.days[0]?.weekday ?? 1) - 1 }).map((_, i) => <View key={`pad${i}`} style={st.cellBox} />)}
             {d.days.map((day) => {
               const [bg, fg] = CELL[day.code] ?? CELL[""];
+              // Only the colour says the day's status (no letter); the word stays for screen readers.
+              const word = status[day.code];
               return (
                 <View key={day.date} style={st.cellBox}>
-                  <View style={[st.cell, { backgroundColor: bg }]} accessibilityLabel={`${day.day}: ${day.code || "-"}`}>
+                  <View style={[st.cell, { backgroundColor: bg }]} accessibilityLabel={word ? `${day.day}: ${word}` : String(day.day)}>
                     <Text style={[st.dayNum, { color: fg }]}>{day.day}</Text>
-                    {day.code && day.code !== "F" ? <Text style={[st.code, { color: fg }]}>{day.code}</Text> : null}
                   </View>
                 </View>
               );
@@ -71,10 +77,10 @@ export default function ParentAttendance() {
           </View>
         )}
         <View style={st.legend}>
-          {([["P", t("Present", "उपस्थित")], ["A", t("Absent", "अनुपस्थित")], ["L", t("Late", "देर से")], ["H", t("Holiday", "छुट्टी")]] as const).map(([k, label]) => (
+          {(["P", "A", "L", "H"] as const).map((k) => (
             <View key={k} style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
               <View style={[st.swatch, { backgroundColor: CELL[k][0], borderColor: CELL[k][1] }]} />
-              <Text style={{ fontSize: 12, color: C.muted }}><Text style={{ fontWeight: "800", color: C.ink }}>{k}</Text> {label}</Text>
+              <Text style={{ fontSize: 12, color: C.muted }}>{status[k]}</Text>
             </View>
           ))}
         </View>
@@ -112,7 +118,7 @@ function Absence({ date, note, childId, onDone }: { date: string; note: string |
   const label = new Date(date).toLocaleDateString(dateLocale(hi), { weekday: "short", day: "numeric", month: "short" });
 
   const send = async () => {
-    if (text.trim().length < 2) return setError(t("Write a short reason (at least 2 letters).", "छोटा-सा कारण लिखें (कम से कम 2 अक्षर)।"));
+    if (text.trim().length < 3 || !/\p{L}{2}/u.test(text)) return setError(t("Write the reason in words (at least 3 letters).", "कारण शब्दों में लिखें (कम से कम 3 अक्षर)।"));
     setBusy(true);
     setError(null);
     try {
@@ -163,7 +169,6 @@ const st = StyleSheet.create({
   cellBox: { width: `${100 / 7}%`, padding: 2.5 },
   cell: { height: 44, borderRadius: 8, borderWidth: 1, borderColor: "#e8eef5", alignItems: "center", justifyContent: "center" },
   dayNum: { fontSize: 13, fontWeight: "600" },
-  code: { fontSize: 10, fontWeight: "800" },
   legend: { flexDirection: "row", flexWrap: "wrap", gap: 14, marginTop: 12, paddingTop: 10, borderTopWidth: 1, borderTopColor: C.line },
   swatch: { width: 12, height: 12, borderRadius: 3, borderWidth: 1 },
   section: { fontSize: 17, fontWeight: "700", color: C.ink, marginTop: 4 },
