@@ -8,6 +8,7 @@ import { mediaUrl } from "@/api/client";
 import { useAuth } from "@/auth/AuthProvider";
 import { useDialog } from "@/components/Dialog";
 import { LanguageMenu } from "@/components/LanguageMenu";
+import { BRAND_LOGO } from "@/components/Splash";
 import { Text } from "@/components/Text";
 import { Loading } from "@/components/ui";
 import { useLang } from "@/i18n";
@@ -66,8 +67,8 @@ export default function ChooseChild() {
           {logo ? (
             <Image source={{ uri: logo, headers: schoolCode ? { "X-School-Code": schoolCode } : undefined }} style={s.logo} contentFit="contain" />
           ) : (
-            <View style={[s.logo, { backgroundColor: C.amber, alignItems: "center", justifyContent: "center" }]}>
-              <Ionicons name="school" size={20} color={C.primaryDark} />
+            <View style={[s.logo, { backgroundColor: C.white, alignItems: "center", justifyContent: "center" }]}>
+              <Image source={BRAND_LOGO} style={{ width: 34, height: 34 }} contentFit="contain" />
             </View>
           )}
           <Text style={s.school} numberOfLines={1}>{school?.name ?? "School ERP"}</Text>

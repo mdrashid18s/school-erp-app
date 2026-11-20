@@ -8,16 +8,13 @@ import type { Entitlements, StudentHome, StudentProfile } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { useDialog } from "@/components/Dialog";
 import { Screen } from "@/components/Screen";
-import { ErrorBox, fmtDate, Initials, Loading, Pill } from "@/components/ui";
+import { ErrorBox, Initials, Loading, Pill } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { useLang } from "@/i18n";
 import { C } from "@/theme";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
-const RELATION: Record<string, [string, string]> = { father: ["Father", "पिता"], mother: ["Mother", "माता"], guardian: ["Guardian", "अभिभावक"] };
-const GENDER: Record<string, [string, string]> = { male: ["Male", "पुरुष"], female: ["Female", "महिला"], other: ["Other", "अन्य"] };
-const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
 
 /**
  * My Profile, laid out like the parent's: a compact card, the menu (every section), then the details as cards that
@@ -25,7 +22,7 @@ const cap = (x: string) => x[0].toUpperCase() + x.slice(1);
  */
 export default function Profile() {
   const { signOut } = useAuth();
-  const { t, hi } = useLang();
+  const { t } = useLang();
   const confirm = useDialog();
   const q = useApi<StudentProfile>("/student/profile");
   // The session (shown here, not on the dashboard): the same cached answer the dashboard loads.
@@ -43,7 +40,6 @@ export default function Profile() {
   const room = width - 32 - 28 - 60;
   const line = `${name}${p?.student.full_name_hi ? `  ·  ${p.student.full_name_hi}` : ""}`;
   const nameSize = Math.max(11, Math.min(17, Math.floor(room / (Math.max(line.length, 1) * 0.58))));
-  const pick = (map: Record<string, [string, string]>, k: string | null | undefined) => (k ? (map[k] ? map[k][hi ? 1 : 0] : cap(k)) : null);
 
   const logout = async () => {
     const ok = await confirm({
@@ -95,7 +91,10 @@ export default function Profile() {
         </>
       )}
 
-      {/* The menu, right at the start: every section */}
+      {/* My details (record, personal, contact, parents) on their own page first, as on the parent's profile */}
+      <Link icon="person" tint="#4f46e5" bg="#eef2ff" label={t("My details", "मेरी जानकारी")} onPress={() => router.push("/(student)/my-details")} />
+
+      {/* The menu: every section */}
       <Link icon="grid" tint={C.primary} bg={C.primaryXlight} label={t("Dashboard", "डैशबोर्ड")} onPress={() => router.push("/(student)")} />
       <Link icon="book" tint="#7c3aed" bg="#f1eafe" label={t("Homework", "गृहकार्य")} onPress={() => router.push("/(student)/homework")} />
       {on("report_cards") && <Link icon="bar-chart" tint="#ea580c" bg="#ffedd5" label={t("Results", "परिणाम")} onPress={() => router.push("/(student)/results")} />}
@@ -103,54 +102,6 @@ export default function Profile() {
       <Link icon="chatbubbles" tint="#0891b2" bg="#e0f5fa" label={t("Ask the school", "स्कूल से पूछें")} onPress={() => router.push("/queries")} />
       <Link icon="megaphone" tint="#e11d48" bg="#fdecf0" label={t("Announcements", "घोषणाएँ")} onPress={() => router.push("/(student)/notices")} />
       <Link icon="key" tint="#d97706" bg="#fff4e0" label={t("Change password", "पासवर्ड बदलें")} onPress={() => router.push("/change-password")} />
-
-      {p && (
-        <>
-          <Collapse icon="ribbon" title={t("Academic record", "शैक्षणिक रिकॉर्ड")} right={<Pill text={t("Locked", "बंद")} />}>
-            <Rows rows={[
-              [t("Admission no.", "प्रवेश संख्या"), p.student.admission_no],
-              [t("Class", "कक्षा"), p.current?.class_label],
-              [t("Roll no.", "रोल नंबर"), p.current?.roll_no ? String(p.current.roll_no) : null],
-              [t("Admitted on", "प्रवेश तिथि"), fmtDate(p.student.admitted_on, hi)],
-            ]} />
-          </Collapse>
-
-          <Collapse icon="person" title={t("Personal details", "व्यक्तिगत जानकारी")}
-            right={<EditPencil label={t("Edit", "बदलें")} onPress={() => router.push("/profile-edit?card=personal")} />}>
-            <Rows rows={[
-              [t("Name", "नाम"), name],
-              [t("Name (Hindi)", "नाम (हिंदी)"), p.student.full_name_hi],
-              [t("Date of birth", "जन्म तिथि"), fmtDate(p.student.date_of_birth, hi)],
-              [t("Gender", "लिंग"), pick(GENDER, p.student.gender)],
-              [t("Blood group", "ब्लड ग्रुप"), p.student.blood_group],
-            ]} />
-          </Collapse>
-
-          <Collapse icon="call" title={t("Contact & address", "संपर्क और पता")}
-            right={<EditPencil label={t("Edit", "बदलें")} onPress={() => router.push("/profile-edit?card=contact")} />}>
-            <Rows rows={[
-              [t("Mobile", "मोबाइल"), p.user.phone],
-              [t("Email", "ईमेल"), p.user.email],
-              [t("Home address", "घर का पता"), (p.guardians.find((g) => g.is_primary_contact) ?? p.guardians[0])?.address],
-            ]} />
-          </Collapse>
-
-          <Collapse icon="people" title={`${t("Parents & guardians", "माता-पिता और अभिभावक")} · ${p.guardians.length}`} right={<Pill text={t("Locked", "बंद")} />}>
-            {p.guardians.map((g, i) => (
-              <View key={g.id} style={[s.row, i > 0 && s.line]}>
-                <Initials name={g.full_name} size={34} />
-                <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={s.v2} numberOfLines={1}>{g.full_name}</Text>
-                  <Text style={s.k}>{pick(RELATION, g.relation)}{g.is_primary_contact ? ` · ${t("main contact", "मुख्य संपर्क")}` : ""}</Text>
-                </View>
-                <Ionicons name="call-outline" size={16} color={C.muted} />
-                <Text style={s.v}>{g.phone}</Text>
-              </View>
-            ))}
-            <Text style={s.note}>{t("Class, roll number and parents are kept by the school. Ask the office to change them.", "कक्षा, रोल नंबर और माता-पिता की जानकारी स्कूल रखता है। बदलवाने के लिए ऑफ़िस से कहें।")}</Text>
-          </Collapse>
-        </>
-      )}
 
       {/* Log out, always last */}
       <Pressable
@@ -176,46 +127,6 @@ function Link({ icon, tint, bg, label, onPress }: { icon: Icon; tint: string; bg
       <View style={[s.linkIcon, { backgroundColor: bg }]}><Ionicons name={icon} size={18} color={tint} /></View>
       <Text style={{ flex: 1, color: C.ink, fontWeight: "700", fontSize: 15 }}>{label}</Text>
       <Ionicons name="chevron-forward" size={18} color={C.muted} />
-    </Pressable>
-  );
-}
-
-/** A card whose heading opens and closes it (a dropdown). */
-function Collapse({ icon, title, right, children }: { icon: Icon; title: string; right?: React.ReactNode; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={s.collapse}>
-      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }}
-        style={({ pressed }) => [s.collapseHead, pressed && { backgroundColor: C.wash }]}>
-        <View style={[s.linkIcon, { backgroundColor: C.primaryXlight }]}><Ionicons name={icon} size={17} color={C.primary} /></View>
-        <Text style={s.collapseTitle} numberOfLines={1}>{title}</Text>
-        {open && right}
-        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={C.muted} />
-      </Pressable>
-      {open && <View style={s.collapseBody}>{children}</View>}
-    </View>
-  );
-}
-
-function Rows({ rows }: { rows: [string, string | null | undefined][] }) {
-  return (
-    <>
-      {rows.map(([k, v], i) => (
-        <View key={k} style={[s.row, i > 0 && s.line]}>
-          <Text style={s.k}>{k}</Text>
-          <Text style={[s.v, { flexShrink: 1, textAlign: "right" }]}>{v || "–"}</Text>
-        </View>
-      ))}
-    </>
-  );
-}
-
-/** The website's edit pencil: opens that card's form. */
-function EditPencil({ onPress, label }: { onPress: () => void; label: string }) {
-  return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityLabel={label} style={s.pencil}>
-      <Ionicons name="pencil" size={14} color={C.primary} />
-      <Text style={{ color: C.primary, fontWeight: "700", fontSize: 13 }}>{label}</Text>
     </Pressable>
   );
 }

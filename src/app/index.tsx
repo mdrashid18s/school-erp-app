@@ -5,7 +5,8 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { homeHref, useAuth } from "@/auth/AuthProvider";
 import { LanguageMenu } from "@/components/LanguageMenu";
-import { Splash } from "@/components/Splash";
+import { BRAND_LOGO, Splash } from "@/components/Splash";
+import { Image } from "expo-image";
 import { Text } from "@/components/Text";
 import { Button } from "@/components/ui";
 import { useLang } from "@/i18n";
@@ -69,7 +70,7 @@ export default function Landing() {
 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
             <View style={s.logo}>
-              <Ionicons name="school" size={24} color={C.primaryDark} />
+              <Image source={BRAND_LOGO} style={{ width: 36, height: 36 }} contentFit="contain" />
             </View>
             <Text style={[s.brand, { flex: 1 }]}>School ERP</Text>
             <LanguageMenu />
@@ -80,7 +81,7 @@ export default function Landing() {
             <View style={s.ring} />
             <View style={s.ringInner} />
             <View style={s.core}>
-              <Ionicons name="school" size={44} color={C.primary} />
+              <Image source={BRAND_LOGO} style={{ width: 96, height: 96 }} contentFit="contain" />
             </View>
             {orbit.map((o) => (
               <View key={o.label} style={[s.sat, { transform: [{ translateX: o.x * RADIUS }, { translateY: o.y * RADIUS }] }]}>
@@ -136,14 +137,14 @@ const s = StyleSheet.create({
   pattern: { position: "absolute", left: 0, top: 0, right: 0, bottom: 0 },
   bubble: { position: "absolute", right: -80, top: -80, width: 220, height: 220, borderRadius: 110, backgroundColor: "rgba(255,255,255,0.08)" },
   bubble2: { position: "absolute", left: -60, bottom: -70, width: 180, height: 180, borderRadius: 90, backgroundColor: "rgba(242,163,58,0.14)" },
-  logo: { width: 40, height: 40, borderRadius: 12, backgroundColor: C.amber, alignItems: "center", justifyContent: "center" },
+  logo: { width: 42, height: 42, borderRadius: 21, backgroundColor: C.white, alignItems: "center", justifyContent: "center" },
   brand: { color: C.white, fontSize: 18, fontWeight: "800", letterSpacing: 0.5 },
   // The illustration fills the free space and centres itself in it.
   stage: { flex: 1, minHeight: 250, alignItems: "center", justifyContent: "center" },
   ring: { position: "absolute", width: RADIUS * 2, height: RADIUS * 2, borderRadius: RADIUS, borderWidth: 1.5, borderColor: "rgba(255,255,255,0.22)", borderStyle: "dashed" },
   ringInner: { position: "absolute", width: 130, height: 130, borderRadius: 65, backgroundColor: "rgba(255,255,255,0.08)" },
   core: {
-    width: 92, height: 92, borderRadius: 46, backgroundColor: C.white, alignItems: "center", justifyContent: "center",
+    width: 110, height: 110, borderRadius: 55, backgroundColor: C.white, alignItems: "center", justifyContent: "center",
     borderWidth: 5, borderColor: "rgba(255,255,255,0.45)", elevation: 8, shadowColor: "#04223d", shadowOpacity: 0.3, shadowRadius: 14, shadowOffset: { width: 0, height: 6 },
   },
   sat: { position: "absolute", alignItems: "center", gap: 3, width: 76 },

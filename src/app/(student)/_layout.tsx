@@ -58,6 +58,7 @@ export default function StudentLayout() {
           expo-router that makes a tab "hidden" and refuses to open it.) */}
       <Tabs.Screen name="notices" options={NO_BUTTON} />
       <Tabs.Screen name="notice/[id]" options={NO_BUTTON} />
+      <Tabs.Screen name="my-details" options={NO_BUTTON} />
     </Tabs>
   );
 }

@@ -15,8 +15,8 @@ import { C, R } from "@/theme";
 type Icon = keyof typeof Ionicons.glyphMap;
 
 /**
- * The student's Dashboard, laid out like the parent's: a compact greeting card, four quick numbers, the latest result
- * and the latest notice side by side, and the homework due, full width, last. The class is in the top bar.
+ * The student's Dashboard, laid out like the parent's: a compact greeting card, four quick numbers (all the same size),
+ * and the homework due, full width, last. The class is in the top bar.
  */
 export default function Today() {
   const { t, hi } = useLang();
@@ -30,7 +30,6 @@ export default function Today() {
   const sunday = new Date().getDay() === 0;
   const closed = d ? !d.school_day.is_open || sunday : false;
   const closedText = d?.school_day.holiday ? `${d.school_day.holiday} · ${t("Closed", "बंद")}` : sunday ? t("Sunday · Closed", "रविवार · बंद") : t("Holiday · Closed", "छुट्टी · बंद");
-  const notice = d?.notices[0] ?? null;
   const result = d?.recent_result ?? null;
 
   return (
@@ -38,10 +37,7 @@ export default function Today() {
       title={t("Dashboard", "डैशबोर्ड")}
       refreshing={q.isRefetching}
       onRefresh={q.refetch}
-      right={
-        // Announcements are behind the bell in the top bar, so only Ask the school here.
-        <IconBtn icon="chatbubbles" tint="#0891b2" bg="#e0f5fa" label={t("Ask the school", "स्कूल से पूछें")} onPress={() => router.push("/queries")} />
-      }
+      // Announcements are behind the bell in the top bar, Ask the school in My Profile: no buttons here (as for a parent).
     >
       {q.errorText && <ErrorBox message={q.errorText} onRetry={q.refetch} />}
       {d && (
@@ -51,7 +47,7 @@ export default function Today() {
             {/* The greeting sits level with the centre of the DP */}
             <View style={s.heroTop}>
               <Initials name={d.name} size={40} />
-              <Text style={[s.hi, { flex: 1 }]} numberOfLines={1}>{t("Hello", "नमस्ते")}, {shortName(d.name, d.first_name)} 👋</Text>
+              <Text style={[s.hi, { flex: 1 }]} numberOfLines={1}>{greeting(t)}, {shortName(d.name, d.first_name)} 👋</Text>
             </View>
             {/* Date and status below, lined up with the greeting text (not under the DP) */}
             <View>
@@ -89,42 +85,11 @@ export default function Today() {
               tone={d.homework_left > 0 ? C.ink : C.teal} onPress={() => router.push("/(student)/homework")} />
             <Tile icon="calendar" tint="#059669" bg="#e3f6ee" label={t("Attendance", "उपस्थिति")} value={d.attendance.percent !== null ? `${d.attendance.percent}%` : "–"} note={`${d.attendance.present_days}/${d.attendance.total_days} ${t("days", "दिन")}`} tone={d.attendance.percent !== null ? band(d.attendance.percent) : C.ink} />
             {on("report_cards") && (
-              <Tile icon="trophy" tint="#d97706" bg="#fff4e0" label={t("Result", "परिणाम")} value={result ? `${Math.round(result.percent)}%` : "–"} note={result ? `${result.term_name} (${result.grade})` : t("No results yet", "अभी कोई परिणाम नहीं")} tone={result ? band(result.percent) : C.ink} onPress={() => router.push("/(student)/results")} />
+              <Tile icon="trophy" tint="#d97706" bg="#fff4e0" label={t("Result", "परिणाम")} value={result ? `${Math.round(result.percent)}%` : "–"} note={result ? result.term_name :t("No results yet", "अभी कोई परिणाम नहीं")} tone={result ? band(result.percent) : C.ink} onPress={() => router.push("/(student)/results")} />
             )}
             {on("timetable") && (
               <Tile icon="time" tint="#0b68b0" bg="#e6f2fb" label={t("Schedule", "समय-सारणी")} value={closed ? t("Closed", "बंद") : d.class_label} note={closed ? t("no classes today", "आज कक्षा नहीं") : t("today's periods", "आज के पीरियड")} tone={closed ? C.red : C.ink} onPress={() => router.push("/(student)/timetable")} />
             )}
-          </View>
-
-          {/* The latest result and the latest notice, side by side (compact) */}
-          <View style={s.pair}>
-            {on("report_cards") && result && (
-              <Pressable onPress={() => router.push("/(student)/results")} accessibilityRole="button" style={({ pressed }) => [s.half, s.box, pressed && { opacity: 0.88 }]}>
-                <View style={s.halfHead}>
-                  <View style={[s.iconSm, { backgroundColor: "#ffedd5" }]}><Ionicons name="ribbon" size={16} color="#ea580c" /></View>
-                  <Text style={s.halfLabel} numberOfLines={1}>{t("Latest result", "नया परिणाम")}</Text>
-                </View>
-                <Text style={[s.big, { color: band(result.percent) }]} numberOfLines={1}>{Math.round(result.percent * 10) / 10}%</Text>
-                <Text style={s.rowNote} numberOfLines={2}>{result.term_name} · {t("Grade", "ग्रेड")} {result.grade}</Text>
-                <Text style={[s.link, { marginTop: "auto", paddingTop: 6 }]}>{t("View →", "देखें →")}</Text>
-              </Pressable>
-            )}
-            <Pressable onPress={() => router.push("/(student)/notices")} accessibilityRole="button" style={({ pressed }) => [s.half, s.box, pressed && { opacity: 0.88 }]}>
-              <View style={s.halfHead}>
-                <View style={[s.iconSm, { backgroundColor: "#fdecf0" }]}><Ionicons name="megaphone" size={16} color="#e11d48" /></View>
-                <Text style={s.halfLabel} numberOfLines={1}>{t("Latest notice", "नई सूचना")}</Text>
-              </View>
-              {notice ? (
-                <>
-                  <Text style={s.miniTitle} numberOfLines={2}>{notice.title}</Text>
-                  <Text style={s.rowNote} numberOfLines={3}>{notice.body}</Text>
-                  <Text style={[s.rowNote, { fontSize: 12 }]}>{fmtDate(notice.sent_at, hi)}</Text>
-                </>
-              ) : (
-                <Text style={s.rowNote}>{t("No announcements.", "कोई घोषणा नहीं।")}</Text>
-              )}
-              <Text style={[s.link, { marginTop: "auto", paddingTop: 6 }]}>{t("All →", "सभी →")}</Text>
-            </Pressable>
           </View>
 
           {/* Homework due, full width, last */}
@@ -168,12 +133,13 @@ function Tile({ icon, tint, bg, label, value, note, onPress, tone = C.ink }: { i
   );
 }
 
-function IconBtn({ icon, tint, bg, label, onPress }: { icon: Icon; tint: string; bg: string; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} style={({ pressed }) => [s.iconBtn, { backgroundColor: bg }, pressed && { opacity: 0.8 }]}>
-      <Ionicons name={icon} size={21} color={tint} />
-    </Pressable>
-  );
+/** "Good morning / afternoon / evening / night", by the phone's clock (as on the parent's dashboard). */
+function greeting(t: (en: string, hi: string) => string): string {
+  const h = new Date().getHours();
+  if (h >= 5 && h < 12) return t("Good morning", "सुप्रभात");
+  if (h >= 12 && h < 17) return t("Good afternoon", "शुभ दोपहर");
+  if (h >= 17 && h < 21) return t("Good evening", "शुभ संध्या");
+  return t("Good night", "शुभ रात्रि");
 }
 
 /** Where the date line starts: a little in from the card's edge, left of the greeting text. */
@@ -182,12 +148,12 @@ const DATE_INDENT = 24;
 const s = StyleSheet.create({
   // White card with a slim brand-blue edge on the left and a soft shadow (as on the parent's dashboard).
   hero: {
-    gap: 4, backgroundColor: C.white, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 24,
+    gap: 4, backgroundColor: C.white, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 12,
     borderWidth: 1, borderColor: C.line, borderLeftWidth: 4, borderLeftColor: C.primary,
     elevation: 2, shadowColor: "#0b2540", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
   heroTop: { flexDirection: "row", alignItems: "center", gap: 12 },
-  hi: { fontSize: 17, fontWeight: "800", color: C.ink },
+  hi: { fontSize: 17, lineHeight: 22, fontWeight: "800", color: C.ink },
   // Room between the date and the status chip.
   chips: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 25, rowGap: 6, marginTop: 6 },
   meta: { fontSize: 13, color: C.muted },

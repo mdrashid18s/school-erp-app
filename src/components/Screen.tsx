@@ -13,6 +13,7 @@ import { LanguageMenu } from "./LanguageMenu";
 import { useLang } from "../i18n";
 import { familyPath, kidClass, useChild, useFamilyChildId } from "../parent/ChildProvider";
 import { shortName } from "../format";
+import { BRAND_LOGO } from "./Splash";
 import { useApi } from "../hooks/useApi";
 import { noticesHref } from "../nav";
 import type { NoticeSummary } from "../api/types";
@@ -39,8 +40,9 @@ export function TopBar() {
       {logo ? (
         <Image source={{ uri: logo, headers: schoolCode ? { "X-School-Code": schoolCode } : undefined }} style={s.logo} contentFit="contain" />
       ) : (
-        <View style={[s.logo, { backgroundColor: C.amber, alignItems: "center", justifyContent: "center" }]}>
-          <Ionicons name="school" size={20} color={C.primaryDark} />
+        // A school with no logo of its own shows the School ERP logo.
+        <View style={[s.logo, { alignItems: "center", justifyContent: "center" }]}>
+          <Image source={BRAND_LOGO} style={{ width: 34, height: 34 }} contentFit="contain" />
         </View>
       )}
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -109,7 +111,7 @@ export function Screen({ title, sub, children, refreshing, onRefresh, right }: {
         <View style={s.head}>
           {!home && (
             <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Back", "वापस")} style={({ pressed }) => [s.back, pressed && { opacity: 0.7 }]}>
-              <Ionicons name="arrow-back" size={22} color={C.ink} />
+              <Ionicons name="arrow-back" size={20} color={C.ink} />
             </Pressable>
           )}
           <View style={{ flex: 1 }}>
@@ -145,8 +147,8 @@ const s = StyleSheet.create({
   // On My Profile the DP gets a white ring, so it reads as "open" (tap again to close).
   dpOn: { borderRadius: 20, borderWidth: 2, borderColor: C.white },
   head: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 4 },
-  // The back arrow sits level with the title's line.
-  back: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: C.white, borderWidth: 1, borderColor: C.line, marginTop: 1 },
+  // The back arrow on its own (no box), level with the title's line.
+  back: { width: 24, height: 32, alignItems: "center", justifyContent: "center" },
   title: { fontSize: 24, fontWeight: "700", color: C.ink },
   sub: { fontSize: 15, color: C.muted, marginTop: 2 },
 });

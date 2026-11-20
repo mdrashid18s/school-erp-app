@@ -228,7 +228,7 @@ function FamilyFees({ home }: { home: ParentHome }) {
       <View style={s.halfHead}>
         <View style={[s.iconSm, { backgroundColor: "#fff4e0" }]}><Ionicons name="wallet" size={16} color="#d97706" /></View>
         <Text style={[s.halfLabel, overdue && { color: C.red }]} numberOfLines={1}>
-          {several ? t("Due now · children ticked", "अभी देय · चुने हुए बच्चे") : t("Due now", "अभी देय")}
+          {several ? t("Due now · all children", "अभी देय · सभी बच्चे") : t("Due now", "अभी देय")}
           {overdue ? ` · ${t("Overdue", "देय तिथि निकल गई")}` : ""}
         </Text>
         {several && (

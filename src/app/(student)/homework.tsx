@@ -55,7 +55,7 @@ export default function HomeworkScreen() {
   const done = list.filter((h) => h.done);
 
   return (
-    <Screen title={t("Homework", "गृहकार्य")} sub={`${todo.length} ${t("to do", "बाकी")} · ${done.length} ${t("done", "पूरे")}`} refreshing={q.isRefetching} onRefresh={q.refetch}>
+    <Screen title={t("Homework", "गृहकार्य")} sub={`${t("Homework given by the teachers", "शिक्षकों का दिया गृहकार्य")} · ${todo.length} ${t("pending", "बाकी")} · ${done.length} ${t("done", "पूरे")}`} refreshing={q.isRefetching} onRefresh={q.refetch}>
       {q.errorText && <ErrorBox message={q.errorText} onRetry={q.refetch} />}
       {error && <ErrorBox message={error} />}
       {list.length === 0 && !q.errorText && <Card><Empty text={t("No homework right now.", "अभी कोई गृहकार्य नहीं।")} /></Card>}

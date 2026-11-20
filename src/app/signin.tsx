@@ -11,6 +11,7 @@ import { ApiError, mediaUrl } from "@/api/client";
 import type { School } from "@/api/types";
 import { homeHref, normaliseCode, StaffLoginError, useAuth } from "@/auth/AuthProvider";
 import { LanguageMenu } from "@/components/LanguageMenu";
+import { BRAND_LOGO } from "@/components/Splash";
 import { Button, ErrorBox, Field, PasswordField } from "@/components/ui";
 import { cleanLoginId, loginIdError, loginPasswordError } from "@/format";
 import { useLang } from "@/i18n";
@@ -127,8 +128,8 @@ export default function SignIn() {
                   {check.school.logo_url ? (
                     <Image source={{ uri: mediaUrl(check.school.logo_url)!, headers: { "X-School-Code": check.code } }} style={s.schoolLogo} contentFit="contain" />
                   ) : (
-                    <View style={[s.schoolLogo, { alignItems: "center", justifyContent: "center", backgroundColor: C.amber }]}>
-                      <Ionicons name="school" size={22} color={C.primaryDark} />
+                    <View style={[s.schoolLogo, { alignItems: "center", justifyContent: "center", backgroundColor: C.white }]}>
+                      <Image source={BRAND_LOGO} style={{ width: 38, height: 38 }} contentFit="contain" />
                     </View>
                   )}
                   <View style={{ flex: 1, minWidth: 0 }}>

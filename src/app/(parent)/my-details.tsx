@@ -43,12 +43,15 @@ export default function MyDetails() {
 
   return (
     // The same header as every section: the blue top bar, then the title and one line.
-    <Screen title={t("Parent details", "अभिभावक की जानकारी")} sub={t("You, the other parent and your children", "आप, दूसरे अभिभावक और आपके बच्चे")} refreshing={refreshing} onRefresh={() => void reload()}
-      right={<EditPencil label={t("Edit", "बदलें")} onPress={() => router.push("/parent-edit")} />}>
+    <Screen title={t("Parent details", "अभिभावक की जानकारी")} sub={t("You, the other parent and your children", "आप, दूसरे अभिभावक और आपके बच्चे")} refreshing={refreshing} onRefresh={() => void reload()}>
       {/* Father and mother in one card: both names on top, then the shared details. The father's number is the
           primary one and the mother's the secondary one (whoever of the two is signed in). */}
       {parents.errorText && <ErrorBox message={parents.errorText} onRetry={parents.refetch} />}
       <View style={s.card}>
+        {/* Edit inside the card, at its top right (no box) */}
+        <View style={{ alignItems: "flex-end", paddingTop: 8 }}>
+          <EditPencil label={t("Edit", "बदलें")} onPress={() => router.push("/parent-edit")} />
+        </View>
         {/* The parents' names as rows like the rest ("Md Rashid · Father") */}
         <Rows rows={[
           [t("Primary parent", "मुख्य अभिभावक"), who(people[0]), "star"],
@@ -126,5 +129,5 @@ const s = StyleSheet.create({
   link: { flexDirection: "row", alignItems: "center", gap: 12, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 },
   linkIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
   linkText: { flex: 1, color: C.ink, fontWeight: "700", fontSize: 15 },
-  pencil: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, backgroundColor: C.primaryXlight },
+  pencil: { flexDirection: "row", alignItems: "center", gap: 4, paddingVertical: 4 },
 });

@@ -1,4 +1,4 @@
-import Ionicons from "@expo/vector-icons/Ionicons";
+import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Animated, Easing, StyleSheet, useWindowDimensions, View } from "react-native";
 import { useLang } from "../i18n";
@@ -6,6 +6,8 @@ import { C } from "../theme";
 import { Text } from "./Text";
 
 const BRAND = "School ERP";
+/** The School ERP logo (cap, school, open book), on a white circle so its dark blue reads on the blue screen. */
+export const BRAND_LOGO = require("../../assets/images/brand-logo.png");
 
 /**
  * The opening screen while the app checks a saved login: the logo springs in with a little turn, ripples spread out
@@ -91,7 +93,7 @@ export function Splash() {
               },
             ]}
           >
-            <Ionicons name="school" size={46} color={C.primaryDark} />
+            <Image source={BRAND_LOGO} style={{ width: 118, height: 118 }} contentFit="contain" />
           </Animated.View>
         </View>
 
@@ -131,10 +133,10 @@ const s = StyleSheet.create({
   blobA: { width: 320, height: 320, top: -90, right: -110 },
   blobB: { width: 260, height: 260, bottom: -80, left: -100, backgroundColor: "rgba(242,163,58,0.12)" },
   center: { alignItems: "center" },
-  logoWrap: { width: 104, height: 104, alignItems: "center", justifyContent: "center", marginBottom: 26 },
-  ring: { position: "absolute", width: 104, height: 104, borderRadius: 30, borderWidth: 2, borderColor: C.amber },
+  logoWrap: { width: 136, height: 136, alignItems: "center", justifyContent: "center", marginBottom: 26 },
+  ring: { position: "absolute", width: 136, height: 136, borderRadius: 68, borderWidth: 2, borderColor: C.amber },
   logo: {
-    width: 104, height: 104, borderRadius: 30, backgroundColor: C.amber, alignItems: "center", justifyContent: "center",
+    width: 136, height: 136, borderRadius: 68, backgroundColor: C.white, alignItems: "center", justifyContent: "center",
     shadowColor: "#000", shadowOpacity: 0.25, shadowRadius: 16, shadowOffset: { width: 0, height: 10 }, elevation: 10,
   },
   word: { flexDirection: "row" },

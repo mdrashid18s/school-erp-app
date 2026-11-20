@@ -34,7 +34,8 @@ export default function TimetableScreen() {
   return (
     <Screen
       title={t("Timetable", "समय-सारणी")}
-      sub={w && w.periods.length ? `${w.periods.length} ${t("periods", "पीरियड")} · ${clock(w.periods[0].starts_at)} – ${clock(w.periods[w.periods.length - 1].ends_at)}` : undefined}
+      // What the page is, then (on a school day) how many periods and from when to when.
+      sub={`${t("Your class's periods for each day", "हर दिन की आपकी कक्षा के पीरियड")}${w && w.periods.length ? ` · ${w.periods.length} ${t("periods", "पीरियड")} · ${clock(w.periods[0].starts_at)} – ${clock(w.periods[w.periods.length - 1].ends_at)}` : ""}`}
       refreshing={q.isRefetching}
       onRefresh={() => { void q.refetch(); void home.refetch(); }}
     >
