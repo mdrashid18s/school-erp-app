@@ -5,7 +5,6 @@ import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
-import { shortName } from "@/format";
 import { useLang } from "@/i18n";
 import { familyPath, useChild } from "@/parent/ChildProvider";
 import { C } from "@/theme";
@@ -27,7 +26,8 @@ export default function ParentHomework() {
   return (
     <Screen
       title={t("Homework", "गृहकार्य")}
-      sub={current ? `${shortName(current.name, current.first_name)} ·${todo.length} ${t("pending", "बाकी")} · ${done.length} ${t("done", "पूरे")}` : undefined}
+      // What the page is for, with the counts (the child is named in the top bar).
+      sub={`${t("Homework given by the teachers", "शिक्षकों का दिया गृहकार्य")} · ${todo.length} ${t("pending", "बाकी")} · ${done.length} ${t("done", "पूरे")}`}
       refreshing={q.isRefetching}
       onRefresh={q.refetch}
     >

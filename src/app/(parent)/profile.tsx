@@ -3,27 +3,26 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Pressable } from "@/components/Tap";
-import type { Entitlements, Guardian, ParentHome } from "@/api/types";
+import type { Entitlements, ParentHome } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { useDialog } from "@/components/Dialog";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
-import { Button, ErrorBox, Initials, Pill } from "@/components/ui";
-import { relationLabel, shortName } from "@/format";
+import { Initials, Pill } from "@/components/ui";
 import { useApi } from "@/hooks/useApi";
 import { useLang } from "@/i18n";
-import { kidClass, useChild } from "@/parent/ChildProvider";
 import { C } from "@/theme";
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
-/** The parent's My Profile (the website's ParentProfile): their details, their children (switch / edit name), the parents, and Log out. */
+/**
+ * The parent's My Profile: a compact card, My details (me, the other parent and my children, on their own pages),
+ * the menu of every section, and Log out.
+ */
 export default function ParentProfile() {
   const { me, signOut, refresh } = useAuth();
-  const { kids, current, choose } = useChild();
-  const { t, hi } = useLang();
+  const { t } = useLang();
   const confirm = useDialog();
-  const parents = useApi<{ guardians: Guardian[]; max_per_child: number }>("/parent/guardians");
   // The session (shown here, not on the dashboard): the same cached answer the dashboard loads.
   const home = useApi<ParentHome>("/parent/home");
   // The same cached answer the tab bar uses: a switched-off module's button is hidden.
@@ -35,7 +34,7 @@ export default function ParentProfile() {
 
   const reload = async () => {
     setRefreshing(true);
-    await Promise.all([refresh(), parents.refetch()]);
+    await Promise.all([refresh(), home.refetch()]);
     setRefreshing(false);
   };
 
@@ -52,21 +51,8 @@ export default function ParentProfile() {
     await signOut(); // the root layout then opens the landing page
   };
 
-  const switchTo = async (id: string, name: string) => {
-    if (id === current?.id) return;
-    const ok = await confirm({
-      title: t(`Show ${name}'s school day?`, `${name} की जानकारी दिखाएँ?`),
-      message: t("Every page will show this child until you switch again.", "जब तक आप फिर न बदलें, हर पेज इसी बच्चे की जानकारी दिखाएगा।"),
-      confirmText: t("Switch", "बदलें"),
-      icon: "swap-horizontal",
-    });
-    if (ok) choose(id);
-  };
-
-  const full = parents.data && kids.length > 0 && parents.data.guardians.length >= parents.data.max_per_child;
-
   return (
-    <Screen title={t("My Profile", "मेरी प्रोफ़ाइल")} refreshing={refreshing} onRefresh={() => void reload()} right={<HelpButton label={t("Help", "मदद")} />}>
+    <Screen title={t("My Profile", "मेरी प्रोफ़ाइल")} sub={t("Your details and settings", "आपकी जानकारी और सेटिंग")} refreshing={refreshing} onRefresh={() => void reload()}>
       {/* Me, with the school and the session */}
       {/* Compact: the DP on the left, name, tags and phone on the right */}
       <View style={s.meCard}>
@@ -93,87 +79,18 @@ export default function ParentProfile() {
         </View>
       </View>
 
-      {/* The menu, right at the start */}
-      {/* Every section of the parent portal (a switched-off module's is hidden), then the rest */}
+      {/* My details (me, the other parent and my children) first, above the menu */}
+      <Link icon="person" tint="#4f46e5" bg="#eef2ff" label={t("My details", "मेरी जानकारी")} onPress={() => router.push("/(parent)/my-details")} />
+
+      {/* The menu: every section of the parent portal (a switched-off module's is hidden), then the rest */}
       <Link icon="grid" tint={C.primary} bg={C.primaryXlight} label={t("Dashboard", "डैशबोर्ड")} onPress={() => router.push("/(parent)")} />
       {on("attendance") && <Link icon="calendar" tint="#059669" bg="#e3f6ee" label={t("Attendance", "उपस्थिति")} onPress={() => router.push("/(parent)/attendance")} />}
       {on("fees") && <Link icon="wallet" tint="#d97706" bg="#fff4e0" label={t("Fees", "फ़ीस")} onPress={() => router.push("/(parent)/fees")} />}
       {on("report_cards") && <Link icon="bar-chart" tint="#ea580c" bg="#ffedd5" label={t("Results", "परिणाम")} onPress={() => router.push("/(parent)/results")} />}
       <Link icon="book" tint="#7c3aed" bg="#f1eafe" label={t("Homework", "गृहकार्य")} onPress={() => router.push("/(parent)/homework")} />
       <Link icon="chatbubbles" tint="#0891b2" bg="#e0f5fa" label={t("Ask the school", "स्कूल से पूछें")} onPress={() => router.push("/queries")} />
-      <Link icon="megaphone" tint="#e11d48" bg="#fdecf0" label={t("Announcements", "घोषणाएँ")} onPress={() => router.push("/notices")} />
+      <Link icon="megaphone" tint="#e11d48" bg="#fdecf0" label={t("Announcements", "घोषणाएँ")} onPress={() => router.push("/(parent)/notices")} />
       <Link icon="key" tint="#d97706" bg="#fff4e0" label={t("Change password", "पासवर्ड बदलें")} onPress={() => router.push("/change-password")} />
-
-      <Collapse icon="person" title={t("My details", "मेरी जानकारी")}
-        right={<EditPencil label={t("Edit", "बदलें")} onPress={() => router.push("/parent-edit")} />}>
-        {([
-          [t("Full name", "पूरा नाम"), p?.name],
-          [t("Name (Hindi)", "नाम (हिंदी)"), p?.full_name_hi],
-          [t("Mobile (login)", "मोबाइल (लॉगिन)"), p?.phone ?? me?.phone],
-          ["WhatsApp", p?.whatsapp],
-          [t("Email", "ईमेल"), p?.email],
-          [t("Occupation", "व्यवसाय"), p?.occupation],
-          [t("Address", "पता"), p?.address],
-        ] as [string, string | null | undefined][]).map(([k, v], i) => (
-          <View key={k} style={[s.row, i > 0 && s.line]}>
-            <Text style={s.k}>{k}</Text>
-            <Text style={[s.v, { flexShrink: 1, textAlign: "right" }]}>{v || "–"}</Text>
-          </View>
-        ))}
-      </Collapse>
-
-      <Collapse icon="school" title={`${t("My children", "मेरे बच्चे")} · ${kids.length}`}>
-      {kids.length > 1 && <Text style={[s.help, { marginTop: 0, marginBottom: 8 }]}>{t("Tap Switch on a child to see their school day; every page then shows that child.", "जिस बच्चे की जानकारी देखनी है, उस पर ‘बदलें’ दबाएँ। सभी पेज उसी बच्चे के लिए खुलेंगे।")}</Text>}
-      {kids.map((k, idx) => {
-        const on = k.id === current?.id;
-        return (
-          <View key={k.id} style={[{ gap: 10, paddingVertical: 12 }, idx > 0 && s.line]}>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-              <Initials name={k.name} size={48} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={s.kidName} numberOfLines={1}>{k.name}</Text>
-                {k.full_name_hi ? <Text style={s.kidMeta} numberOfLines={1}>{k.full_name_hi}</Text> : null}
-                <Text style={s.kidMeta}>
-                  {[kidClass(k, hi), k.roll_no ? `${t("Roll no.", "रोल नं.")} ${k.roll_no}` : "", `${t("Adm.", "प्रवेश")} ${k.admission_no}`].filter(Boolean).join(" · ")}
-                </Text>
-                {k.relation ? <Text style={s.kidMeta}>{t("You are", "आप")}: {relationLabel(k.relation, hi)}</Text> : null}
-              </View>
-              <EditPencil label={t("Name", "नाम")} onPress={() => router.push({ pathname: "/child-edit", params: { id: k.id } })} />
-            </View>
-            {on ? (
-              <View style={s.viewing}><Ionicons name="eye" size={15} color={C.primaryDark} /><Text style={{ color: C.primaryDark, fontWeight: "700" }}>{t("Viewing now", "अभी देख रहे हैं")}</Text></View>
-            ) : (
-              <Button title={t("Switch to this child", "इस बच्चे पर बदलें")} tone="ghost" onPress={() => void switchTo(k.id, shortName(k.name, k.first_name))} style={{ minHeight: 44 }} />
-            )}
-          </View>
-        );
-      })}
-      </Collapse>
-
-      <Collapse
-        icon="people"
-        title={`${t("Parents", "माता-पिता")}${parents.data ? ` · ${parents.data.guardians.length}` : ""}`}
-        right={!full ? (
-          <Pressable onPress={() => router.push("/parent-add")} hitSlop={8} style={s.add} accessibilityRole="button">
-            <Ionicons name="add" size={16} color={C.white} />
-            <Text style={{ color: C.white, fontWeight: "700", fontSize: 13 }}>{t("Add", "जोड़ें")}</Text>
-          </Pressable>
-        ) : undefined}
-      >
-        <Text style={[s.help, { marginTop: 0, marginBottom: 4 }]}>{t("The primary contact is who the school reaches first.", "मुख्य संपर्क को स्कूल के संदेश और सूचनाएँ सबसे पहले मिलती हैं।")}</Text>
-        {parents.errorText && <ErrorBox message={parents.errorText} onRetry={parents.refetch} />}
-        {(parents.data?.guardians ?? []).map((g, i) => (
-          <View key={g.id} style={[s.row, i > 0 && s.line]}>
-            <Initials name={g.name} size={36} />
-            <View style={{ flex: 1 }}>
-              <Text style={s.v}>{g.name}{g.is_me ? ` (${t("You", "आप")})` : ""}</Text>
-              <Text style={s.kidMeta}>{relationLabel(g.relation, hi)} · {g.phone}</Text>
-            </View>
-            {g.is_primary && <Pill text={`★ ${t("Primary", "मुख्य")}`} tone="due" />}
-          </View>
-        ))}
-        {full && <Text style={[s.help, { paddingVertical: 8, marginTop: 0 }]}>{t("Both parents are added. To change one, ask the school office.", "दोनों अभिभावक जुड़े हैं। बदलने के लिए स्कूल ऑफ़िस से कहें।")}</Text>}
-      </Collapse>
 
       {/* Log out, always last */}
       <Pressable
@@ -193,17 +110,6 @@ export default function ParentProfile() {
 }
 
 /** One menu button at the start of the profile: a plain row with its icon and a chevron. */
-/** Help, beside the page title (opposite "My Profile"). */
-function HelpButton({ label }: { label: string }) {
-  return (
-    <Pressable onPress={() => router.push("/help")} hitSlop={6} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => [s.helpBtn, pressed && { opacity: 0.8 }]}>
-      <Ionicons name="help-circle" size={18} color="#0891b2" />
-      <Text style={s.helpBtnText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 function Link({ icon, tint, bg, label, onPress }: { icon: Icon; tint: string; bg: string; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={s.link} accessibilityRole="button">
@@ -214,36 +120,7 @@ function Link({ icon, tint, bg, label, onPress }: { icon: Icon; tint: string; bg
   );
 }
 
-/** A card whose heading opens and closes it (a dropdown): My details, My children, Parents. */
-function Collapse({ icon, title, right, children }: { icon: Icon; title: string; right?: React.ReactNode; children: React.ReactNode }) {
-  const [open, setOpen] = useState(false);
-  return (
-    <View style={s.collapse}>
-      <Pressable onPress={() => setOpen((o) => !o)} accessibilityRole="button" accessibilityState={{ expanded: open }}
-        style={({ pressed }) => [s.collapseHead, pressed && { backgroundColor: C.wash }]}>
-        <View style={[s.linkIcon, { backgroundColor: C.primaryXlight }]}><Ionicons name={icon} size={17} color={C.primary} /></View>
-        <Text style={s.collapseTitle} numberOfLines={1}>{title}</Text>
-        {open && right}
-        <Ionicons name={open ? "chevron-up" : "chevron-down"} size={20} color={C.muted} />
-      </Pressable>
-      {open && <View style={s.collapseBody}>{children}</View>}
-    </View>
-  );
-}
-
-function EditPencil({ onPress, label }: { onPress: () => void; label: string }) {
-  return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={label} style={s.pencil}>
-      <Ionicons name="pencil" size={14} color={C.primary} />
-      <Text style={{ color: C.primary, fontWeight: "700", fontSize: 13 }}>{label}</Text>
-    </Pressable>
-  );
-}
-
 const s = StyleSheet.create({
-  // A rectangle with slightly rounded corners.
-  helpBtn: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#e0f5fa", borderRadius: 8, borderWidth: 1, borderColor: "#bae6f0", paddingHorizontal: 12, minHeight: 36, marginTop: 2 },
-  helpBtnText: { color: "#0e7490", fontWeight: "700", fontSize: 14 },
   meCard: {
     gap: 8, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line,
     paddingVertical: 14, paddingLeft: 16, paddingRight: 12, overflow: "hidden",

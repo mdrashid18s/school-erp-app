@@ -11,6 +11,9 @@ import { useChild } from "@/parent/ChildProvider";
 import { C } from "@/theme";
 
 type IconName = keyof typeof Ionicons.glyphMap;
+
+/** A page inside the tabs (the bottom menu stays) that has no button of its own in that menu. */
+const NO_BUTTON = { tabBarButton: () => null, tabBarItemStyle: { display: "none" as const } };
 function icon(name: IconName, active: IconName) {
   function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
     return <Ionicons name={focused ? active : name} size={23} color={(color as string | null) ?? C.muted} />;
@@ -57,6 +60,12 @@ export default function ParentLayout() {
       <Tabs.Screen name="results" options={{ title: t("Results", "परिणाम"), tabBarIcon: icon("bar-chart-outline", "bar-chart"), href: on("report_cards") ? undefined : null }} />
       <Tabs.Screen name="homework" options={{ title: t("Homework", "गृहकार्य"), tabBarIcon: icon("book-outline", "book") }} />
       <Tabs.Screen name="profile" options={{ title: t("Profile", "प्रोफ़ाइल"), tabBarIcon: icon("person-outline", "person") }} />
+      {/* Tabs with no button: Announcements open with the bottom menu still showing. (Not `href: null`: in this
+          expo-router that makes a tab "hidden" and refuses to open it.) */}
+      <Tabs.Screen name="notices" options={NO_BUTTON} />
+      <Tabs.Screen name="notice/[id]" options={NO_BUTTON} />
+      <Tabs.Screen name="my-details" options={NO_BUTTON} />
+      <Tabs.Screen name="my-children" options={NO_BUTTON} />
     </Tabs>
   );
 }

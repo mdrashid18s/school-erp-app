@@ -38,7 +38,7 @@ export default function ParentAttendance() {
   };
 
   return (
-    <Screen title={t("Attendance", "उपस्थिति")} sub={current?.name} refreshing={q.isRefetching} onRefresh={q.refetch}>
+    <Screen title={t("Attendance", "उपस्थिति")} sub={t("Every school day, and a reason for each absence", "हर स्कूल का दिन, और हर अनुपस्थिति का कारण")} refreshing={q.isRefetching} onRefresh={q.refetch}>
       {q.errorText && <ErrorBox message={q.errorText} onRetry={q.refetch} />}
       {s && (
         <View style={{ flexDirection: "row", gap: 8 }}>

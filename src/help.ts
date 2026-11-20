@@ -32,7 +32,7 @@ export const HELP: HelpChapter[] = [
       { en: "Press Sign in and type your school code. A green tick and your school's name show when the code is right.", hi: "साइन इन दबाएँ और स्कूल कोड लिखें। कोड सही हो तो हरा टिक और स्कूल का नाम दिखता है।" },
       { en: "Type your login ID (admission no., mobile number or email) and your password, then press Sign in.", hi: "अपनी लॉगिन आईडी (प्रवेश संख्या, मोबाइल नंबर या ईमेल) और पासवर्ड लिखें, फिर साइन इन दबाएँ।" },
       { en: "The first time, the school gives you a temporary password. The app then asks you to choose your own.", hi: "पहली बार स्कूल एक अस्थायी पासवर्ड देता है। फिर ऐप आपसे अपना पासवर्ड बनाने को कहता है।" },
-      { en: "For your safety you are signed out after 10 minutes. Just sign in again.", hi: "आपकी सुरक्षा के लिए 10 मिनट बाद आप लॉग आउट हो जाते हैं। बस दोबारा साइन इन करें।" },
+      { en: "For your safety you are signed out 24 hours after signing in. Just sign in again.", hi: "आपकी सुरक्षा के लिए साइन इन के 24 घंटे बाद आप लॉग आउट हो जाते हैं। बस दोबारा साइन इन करें।" },
     ],
   },
   {
@@ -70,7 +70,7 @@ export const HELP: HelpChapter[] = [
     title: { en: "Ask the school", hi: "स्कूल से पूछें" },
     intro: { en: "Send a question to the school office and get the reply here.", hi: "स्कूल ऑफ़िस को सवाल भेजें और जवाब यहीं पाएँ।" },
     steps: [
-      { en: "On the Dashboard press the speech-bubble button (or Ask the school in My Profile).", hi: "डैशबोर्ड पर बातचीत वाला बटन दबाएँ (या मेरी प्रोफ़ाइल में ‘स्कूल से पूछें’)।" },
+      { en: "Open My Profile (tap your picture at the top right) and press Ask the school.", hi: "मेरी प्रोफ़ाइल खोलें (ऊपर दाईं ओर अपनी फ़ोटो दबाएँ) और ‘स्कूल से पूछें’ दबाएँ।" },
       { en: "Press Ask a new question, choose the topic, write a subject and your question, and send it.", hi: "‘नया सवाल पूछें’ दबाएँ, विषय का प्रकार चुनें, विषय और सवाल लिखें और भेजें।" },
       { en: "The office's answer appears in the same question. You can reply until it is closed.", hi: "ऑफ़िस का जवाब उसी सवाल में दिखता है। बंद होने तक आप जवाब दे सकते हैं।" },
     ],
@@ -84,7 +84,7 @@ export const HELP: HelpChapter[] = [
     steps: [
       { en: "After signing in, choose whose school day you want to see.", hi: "साइन इन के बाद चुनें कि किस बच्चे की जानकारी देखनी है।" },
       { en: "The child you are viewing is written under the school's name at the top: Viewing: name · class.", hi: "जिस बच्चे को देख रहे हैं उसका नाम ऊपर स्कूल के नाम के नीचे लिखा होता है: देख रहे हैं: नाम · कक्षा।" },
-      { en: "To switch, open My Profile → My children and press Switch to this child. Every page then shows that child.", hi: "बदलने के लिए मेरी प्रोफ़ाइल → मेरे बच्चे खोलें और ‘इस बच्चे पर बदलें’ दबाएँ। फिर हर पेज उसी बच्चे का दिखेगा।" },
+      { en: "To switch, open My Profile → My details → My children, press the child at the top, then Show this child on every page.", hi: "बदलने के लिए मेरी प्रोफ़ाइल → मेरी जानकारी → मेरे बच्चे खोलें, ऊपर बच्चा दबाएँ, फिर ‘हर पेज पर इसी बच्चे को दिखाएँ’।" },
     ],
   },
   {
@@ -144,8 +144,8 @@ export const HELP: HelpChapter[] = [
     intro: { en: "Your details, your children and the parents.", hi: "आपकी जानकारी, आपके बच्चे और माता-पिता।" },
     steps: [
       { en: "Tap your picture at the top right to open My Profile; tap it again to close.", hi: "मेरी प्रोफ़ाइल खोलने के लिए ऊपर दाईं ओर अपनी फ़ोटो दबाएँ; बंद करने के लिए फिर दबाएँ।" },
-      { en: "Press My details, My children or Parents to open them. Use Edit to change your details or a child's name.", hi: "खोलने के लिए ‘मेरी जानकारी’, ‘मेरे बच्चे’ या ‘माता-पिता’ दबाएँ। अपनी जानकारी या बच्चे का नाम बदलने के लिए ‘बदलें’ दबाएँ।" },
-      { en: "Under Parents you can add the other parent (up to two).", hi: "‘माता-पिता’ में आप दूसरे अभिभावक को जोड़ सकते हैं (अधिकतम दो)।" },
+      { en: "Press My details to see your details and the other parent's. Use Edit to change yours, or add the other parent if they are not there yet.", hi: "अपनी और दूसरे अभिभावक की जानकारी देखने के लिए ‘मेरी जानकारी’ दबाएँ। अपनी जानकारी ‘बदलें’ से बदलें, या दूसरे अभिभावक न जुड़े हों तो उन्हें जोड़ें।" },
+      { en: "On that page press My children to see the child you are viewing; your other children are buttons at the top.", hi: "उसी पेज पर ‘मेरे बच्चे’ दबाएँ: जिस बच्चे को देख रहे हैं उसकी जानकारी खुलेगी; बाकी बच्चे ऊपर बटन के रूप में हैं।" },
       { en: "Log out is at the very bottom.", hi: "लॉग आउट सबसे नीचे है।" },
     ],
   },

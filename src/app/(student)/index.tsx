@@ -109,7 +109,7 @@ export default function Today() {
                 <Text style={[s.link, { marginTop: "auto", paddingTop: 6 }]}>{t("View →", "देखें →")}</Text>
               </Pressable>
             )}
-            <Pressable onPress={() => router.push("/notices")} accessibilityRole="button" style={({ pressed }) => [s.half, s.box, pressed && { opacity: 0.88 }]}>
+            <Pressable onPress={() => router.push("/(student)/notices")} accessibilityRole="button" style={({ pressed }) => [s.half, s.box, pressed && { opacity: 0.88 }]}>
               <View style={s.halfHead}>
                 <View style={[s.iconSm, { backgroundColor: "#fdecf0" }]}><Ionicons name="megaphone" size={16} color="#e11d48" /></View>
                 <Text style={s.halfLabel} numberOfLines={1}>{t("Latest notice", "नई सूचना")}</Text>

@@ -9,3 +9,11 @@ export function goBack(fallback: Href): void {
   if (router.canGoBack()) router.back();
   else router.replace(fallback);
 }
+
+/**
+ * Announcements live inside each portal's tabs (hidden tabs), so the bottom menu stays while they are open.
+ * `kind` is the signed-in person's ("guardian" for a parent).
+ */
+export const noticesHref = (kind: string | undefined): Href => (kind === "guardian" ? "/(parent)/notices" : "/(student)/notices");
+export const noticeHref = (kind: string | undefined, id: string): Href =>
+  kind === "guardian" ? { pathname: "/(parent)/notice/[id]", params: { id } } : { pathname: "/(student)/notice/[id]", params: { id } };

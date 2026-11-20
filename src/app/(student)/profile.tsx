@@ -59,7 +59,7 @@ export default function Profile() {
   };
 
   return (
-    <Screen title={t("My Profile", "मेरी प्रोफ़ाइल")} refreshing={q.isRefetching} onRefresh={q.refetch} right={<HelpButton label={t("Help", "मदद")} />}>
+    <Screen title={t("My Profile", "मेरी प्रोफ़ाइल")} sub={t("Your details and settings", "आपकी जानकारी और सेटिंग")} refreshing={q.isRefetching} onRefresh={q.refetch}>
       {q.errorText && <ErrorBox message={q.errorText} onRetry={q.refetch} />}
       {p && (
         <>
@@ -101,7 +101,7 @@ export default function Profile() {
       {on("report_cards") && <Link icon="bar-chart" tint="#ea580c" bg="#ffedd5" label={t("Results", "परिणाम")} onPress={() => router.push("/(student)/results")} />}
       {on("timetable") && <Link icon="time" tint="#0b68b0" bg="#e6f2fb" label={t("Timetable", "समय-सारणी")} onPress={() => router.push("/(student)/timetable")} />}
       <Link icon="chatbubbles" tint="#0891b2" bg="#e0f5fa" label={t("Ask the school", "स्कूल से पूछें")} onPress={() => router.push("/queries")} />
-      <Link icon="megaphone" tint="#e11d48" bg="#fdecf0" label={t("Announcements", "घोषणाएँ")} onPress={() => router.push("/notices")} />
+      <Link icon="megaphone" tint="#e11d48" bg="#fdecf0" label={t("Announcements", "घोषणाएँ")} onPress={() => router.push("/(student)/notices")} />
       <Link icon="key" tint="#d97706" bg="#fff4e0" label={t("Change password", "पासवर्ड बदलें")} onPress={() => router.push("/change-password")} />
 
       {p && (
@@ -169,17 +169,6 @@ export default function Profile() {
   );
 }
 
-/** Help, beside the page title (opposite "My Profile"). */
-function HelpButton({ label }: { label: string }) {
-  return (
-    <Pressable onPress={() => router.push("/help")} hitSlop={6} accessibilityRole="button" accessibilityLabel={label}
-      style={({ pressed }) => [s.help, pressed && { opacity: 0.8 }]}>
-      <Ionicons name="help-circle" size={18} color="#0891b2" />
-      <Text style={s.helpText}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /** One menu button: a plain row with its icon and a chevron (as on the parent's profile). */
 function Link({ icon, tint, bg, label, onPress }: { icon: Icon; tint: string; bg: string; label: string; onPress: () => void }) {
   return (
@@ -232,9 +221,6 @@ function EditPencil({ onPress, label }: { onPress: () => void; label: string }) 
 }
 
 const s = StyleSheet.create({
-  // A rectangle with slightly rounded corners.
-  help: { flexDirection: "row", alignItems: "center", gap: 5, backgroundColor: "#e0f5fa", borderRadius: 8, borderWidth: 1, borderColor: "#bae6f0", paddingHorizontal: 12, minHeight: 36, marginTop: 2 },
-  helpText: { color: "#0e7490", fontWeight: "700", fontSize: 14 },
   meCard: {
     gap: 8, backgroundColor: C.white, borderRadius: 16, borderWidth: 1, borderColor: C.line,
     paddingVertical: 14, paddingLeft: 16, paddingRight: 12, overflow: "hidden",

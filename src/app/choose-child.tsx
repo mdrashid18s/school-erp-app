@@ -93,7 +93,7 @@ export default function ChooseChild() {
           <View style={s.accent} />
           <Text style={s.sub}>
             {first
-              ? t("Whose school day would you like to see? You can switch any time from the dashboard.", "किस बच्चे की जानकारी देखनी है? बाद में डैशबोर्ड से कभी भी बदल सकते हैं।")
+              ? t("Whose school day would you like to see?", "किस बच्चे की जानकारी देखनी है?")
               : t("Pick a child — every page will show their details.", "बच्चा चुनिए — हर पेज पर उसी की जानकारी दिखेगी।")}
           </Text>
         </View>
@@ -141,10 +141,6 @@ export default function ChooseChild() {
           })}
         </View>
 
-        <View style={s.tip}>
-          <Ionicons name="swap-horizontal" size={16} color={C.primary} />
-          <Text style={s.tipText}>{t("Switch child any time from the dashboard.", "डैशबोर्ड से कभी भी बच्चा बदल सकते हैं।")}</Text>
-        </View>
       </ScrollView>
     </View>
   );

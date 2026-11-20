@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Pressable } from "@/components/Tap";
-import type { ParentHome, ParentHomeCard } from "@/api/types";
+import { api, ApiError } from "@/api/client";
+import type { Entitlements, ParentFees, ParentHome, ParentHomeCard, PayStart } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
@@ -31,7 +32,6 @@ export default function ParentDashboard() {
   if (q.isLoading) return <Loading />;
   const card = d?.children.find((c) => c.id === current?.id) ?? d?.children[0];
   const att = card?.attendance;
-  const result = card?.result ?? null;
   const sunday = new Date().getDay() === 0;
   const closed = d?.school_day ? !d.school_day.is_open || sunday : sunday;
   const closedText = d?.school_day?.holiday ? `${d.school_day.holiday} · ${t("Closed", "बंद")}` : sunday ? t("Sunday · Closed", "रविवार · बंद") : t("Holiday · Closed", "छुट्टी · बंद");
@@ -46,12 +46,7 @@ export default function ParentDashboard() {
       title={t("Dashboard", "डैशबोर्ड")}
       refreshing={q.isRefetching}
       onRefresh={q.refetch}
-      right={
-        // Announcements are behind the bell in the top bar, so only Ask the school here.
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <IconBtn icon="chatbubbles" tint="#0891b2" bg="#e0f5fa" label={t("Ask the school", "स्कूल से पूछें")} onPress={() => router.push("/queries")} />
-        </View>
-      }
+      // Announcements are behind the bell in the top bar, Ask the school in My Profile: no buttons here.
     >
       {q.errorText && <ErrorBox message={q.errorText} onRetry={q.refetch} />}
       {d && !card && (
@@ -111,53 +106,19 @@ export default function ParentDashboard() {
               <Tile icon="calendar" tint="#059669" bg="#e3f6ee" label={t("Attendance", "उपस्थिति")} value={att.percent != null ? `${att.percent}%` : "–"}
                 note={t("this session", "इस सत्र")} tone={att.percent != null ? band(att.percent) : C.ink} onPress={() => router.push("/(parent)/attendance")} />
             )}
-            {card.fees && (
-              <Tile icon="wallet" tint="#d97706" bg="#fff4e0" label={t("Fees due", "बकाया फ़ीस")} value={rupees(card.fees.balance_paise)}
-                note={card.fees.next ? (card.fees.next.status === "overdue" ? t("overdue", "देय तिथि निकल गई") : t("due", "देय")) : t("all paid", "सब जमा")}
-                tone={card.fees.overdue_paise > 0 ? C.red : card.fees.balance_paise > 0 ? C.ink : C.teal} onPress={() => router.push("/(parent)/fees")} />
-            )}
+            {/* This month's fee: Paid, Due (until the 10th) or Overdue (after it), and how long it has been unpaid */}
+            {card.fees && (() => {
+              const m = monthFee(card.fees, t, hi);
+              return <Tile icon="wallet" tint="#d97706" bg="#fff4e0" label={t("Fee", "फ़ीस")} value={m.word} note={m.note} tone={m.tone} onPress={() => router.push("/(parent)/fees")} />;
+            })()}
             {card.result !== undefined && (
               <Tile icon="trophy" tint="#ea580c" bg="#ffedd5" label={t("Result", "परिणाम")} value={card.result ? `${Math.round(card.result.percent)}%` : "–"}
-                note={card.result?.name ?? t("No results yet", "अभी कोई परिणाम नहीं")} tone={card.result ? band(card.result.percent) : C.ink} onPress={() => router.push("/(parent)/results")} />
+                note={card.result ? `${card.result.name}${card.result.rank ? ` · ${t("Rank", "रैंक")} ${card.result.rank}` : ""}` : t("No results yet", "अभी कोई परिणाम नहीं")}
+                tone={card.result ? band(card.result.percent) : C.ink} onPress={() => router.push("/(parent)/results")} />
             )}
             {/* Nothing left: "✓ Completed" instead of a 0 */}
             <Tile icon="book" tint="#7c3aed" bg="#f1eafe" label={t("Homework", "गृहकार्य")} value={pending ? String(pending) : `✓ ${t("Completed", "पूरा")}`}
               note={pending ? t("still to do", "करना बाकी") : t("all homework done", "सारा गृहकार्य पूरा")} tone={pending ? C.ink : C.teal} onPress={() => router.push("/(parent)/homework")} />
-          </View>
-
-          {/* The latest result and the latest notice, side by side (compact) */}
-          <View style={s.pair}>
-            {result && (
-              <Pressable onPress={() => router.push({ pathname: "/result/[id]", params: { id: result.term_id, name: result.name, child: card.id } })} accessibilityRole="button"
-                style={({ pressed }) => [s.half, s.box, pressed && { opacity: 0.88 }]}>
-                <View style={s.halfHead}>
-                  <View style={[s.iconSm, { backgroundColor: "#ffedd5" }]}><Ionicons name="ribbon" size={16} color="#ea580c" /></View>
-                  <Text style={s.halfLabel} numberOfLines={1}>{t("Latest result", "नया परिणाम")}</Text>
-                </View>
-                <Text style={[s.feeAmount, { color: band(result.percent) }]} numberOfLines={1}>{Math.round(result.percent * 10) / 10}%</Text>
-                <Text style={s.rowNote} numberOfLines={2}>
-                  {result.name}{result.rank ? ` · ${t("Rank", "रैंक")} ${result.rank}${result.class_size ? `/${result.class_size}` : ""}` : ""}
-                </Text>
-                <Text style={[s.link, { marginTop: "auto", paddingTop: 6 }]}>{t("View →", "देखें →")}</Text>
-              </Pressable>
-            )}
-
-            <Pressable onPress={() => router.push("/notices")} accessibilityRole="button" style={({ pressed }) => [s.half, s.box, pressed && { opacity: 0.88 }]}>
-              <View style={s.halfHead}>
-                <View style={[s.iconSm, { backgroundColor: "#fdecf0" }]}><Ionicons name="megaphone" size={16} color="#e11d48" /></View>
-                <Text style={s.halfLabel} numberOfLines={1}>{t("Latest notice", "नई सूचना")}</Text>
-              </View>
-              {card.notice ? (
-                <>
-                  <Text style={s.miniTitle} numberOfLines={2}>{card.notice.title}</Text>
-                  <Text style={s.rowNote} numberOfLines={3}>{card.notice.body}</Text>
-                  <Text style={[s.rowNote, { fontSize: 12 }]}>{fmtDate(card.notice.sent_at, hi)}</Text>
-                </>
-              ) : (
-                <Text style={s.rowNote}>{t("No announcements.", "कोई घोषणा नहीं।")}</Text>
-              )}
-              <Text style={[s.link, { marginTop: "auto", paddingTop: 6 }]}>{t("All →", "सभी →")}</Text>
-            </Pressable>
           </View>
 
           {/* Homework, full width, last */}
@@ -194,12 +155,56 @@ export default function ParentDashboard() {
  */
 function FamilyFees({ home }: { home: ParentHome }) {
   const { t, hi } = useLang();
+  // Each child's instalments (to pay exactly what is due now) and whether online payment is on.
+  const feesQ = useApi<ParentFees>("/parent/fees");
+  const ent = useApi<Entitlements>("/me/entitlements");
+  const online = ent.data ? ent.data.features.includes("fees.upi_payments") : true;
   const [open, setOpen] = useState(false);
+  const [unticked, setUnticked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const kids = home.children.filter((c) => c.fees);
   const several = kids.length > 1;
-  // "Due now", the same amount the Fees page ticks to pay: what is overdue, else the next instalment.
-  const dueNow = (f: NonNullable<ParentHomeCard["fees"]>) => (f.overdue_paise > 0 ? f.overdue_paise : (f.next?.balance_paise ?? 0));
-  const total = kids.reduce((n, c) => n + dueNow(c.fees!), 0);
+  const account = (id: string) => feesQ.data?.children.find((c) => c.student_id === id);
+  // "Due now", the same instalments the Fees page ticks to pay: everything overdue, else the next one.
+  const dueGroups = (id: string) => {
+    const open = (account(id)?.installments ?? []).filter((g) => g.balance_paise > 0);
+    const late = open.filter((g) => g.status === "overdue");
+    return late.length ? late : open.slice(0, 1);
+  };
+  const dueNow = (c: ParentHomeCard) => {
+    if (account(c.id)) return dueGroups(c.id).reduce((n, g) => n + g.balance_paise, 0);
+    const f = c.fees!;
+    return f.overdue_paise > 0 ? f.overdue_paise : (f.next?.balance_paise ?? 0);
+  };
+  // A child can be ticked when something is due and this parent may pay for them.
+  const payable = (c: ParentHomeCard) => dueNow(c) > 0 && (account(c.id)?.can_pay ?? true);
+  const ticked = (c: ParentHomeCard) => payable(c) && !unticked.has(c.id);
+  const toggle = (id: string) =>
+    setUnticked((cur) => {
+      const nextSet = new Set(cur);
+      if (nextSet.has(id)) nextSet.delete(id);
+      else nextSet.add(id);
+      return nextSet;
+    });
+  // The amount for the children ticked (all of them at first).
+  const total = kids.reduce((n, c) => n + (ticked(c) ? dueNow(c) : 0), 0);
+
+  // Pay what is due now for the ticked children, in one payment (a receipt for each child).
+  const pay = async () => {
+    const selection = kids.filter(ticked).flatMap((c) => dueGroups(c.id).map((g) => ({ student_id: c.id, installment_id: g.installment_id })));
+    if (!online || !feesQ.data || !selection.length) return router.push("/(parent)/fees");
+    setBusy(true);
+    setError(null);
+    try {
+      const r = await api<PayStart>("/parent/fees/pay", { body: { selection } });
+      router.push({ pathname: "/pay/[id]", params: { id: r.payment_id, url: r.url ?? "", demo: r.simulated ? "1" : "" } });
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : t("Payment could not be started. Try again.", "भुगतान शुरू नहीं हो सका। फिर कोशिश करें।"));
+    } finally {
+      setBusy(false);
+    }
+  };
   // The whole year's balance still to pay (all instalments), shown smaller.
   const yearDue = kids.reduce((n, c) => n + (c.fees?.balance_paise ?? 0), 0);
   const overdue = kids.some((c) => (c.fees?.overdue_paise ?? 0) > 0);
@@ -223,12 +228,12 @@ function FamilyFees({ home }: { home: ParentHome }) {
       <View style={s.halfHead}>
         <View style={[s.iconSm, { backgroundColor: "#fff4e0" }]}><Ionicons name="wallet" size={16} color="#d97706" /></View>
         <Text style={[s.halfLabel, overdue && { color: C.red }]} numberOfLines={1}>
-          {several ? t("Due now · all children", "अभी देय · सभी बच्चे") : t("Due now", "अभी देय")}
+          {several ? t("Due now · children ticked", "अभी देय · चुने हुए बच्चे") : t("Due now", "अभी देय")}
           {overdue ? ` · ${t("Overdue", "देय तिथि निकल गई")}` : ""}
         </Text>
         {several && (
           <Pressable onPress={() => setOpen((o) => !o)} hitSlop={8} accessibilityRole="button" accessibilityState={{ expanded: open }}
-            accessibilityLabel={t("Each child's fees", "हर बच्चे की फ़ीस")} style={s.arrow}>
+            accessibilityLabel={t("Choose children to pay for", "किन बच्चों की फ़ीस भरनी है, चुनें")} style={s.arrow}>
             <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={C.sandInk} />
           </Pressable>
         )}
@@ -243,33 +248,41 @@ function FamilyFees({ home }: { home: ParentHome }) {
               {next.late_fine_paise > 0 ? ` · ${t("late fine", "विलंब शुल्क")} ${rupees(next.late_fine_paise)}` : ""}
             </Text>
           ) : null}
-          {yearDue > total ? (
-            <Text style={[s.feeNote, { color: C.muted }]} numberOfLines={1}>{t("Year balance", "साल का कुल बकाया")} {rupees(yearDue)}</Text>
-          ) : null}
         </View>
-        <Pressable onPress={() => router.push("/(parent)/fees")} accessibilityRole="button" style={({ pressed }) => [s.payBtn, pressed && { opacity: 0.85 }]}>
-          <Ionicons name="card" size={16} color={C.white} />
-          <Text style={{ color: C.white, fontWeight: "700", fontSize: 14 }}>{t("Pay now", "भुगतान करें")}</Text>
+        <Pressable onPress={() => void pay()} disabled={busy || (several && total === 0)} accessibilityRole="button"
+          style={({ pressed }) => [s.payBtn, pressed && { opacity: 0.85 }, (busy || (several && total === 0)) && { opacity: 0.5 }]}>
+          {busy ? <ActivityIndicator size="small" color={C.white} /> : <Ionicons name="card" size={16} color={C.white} />}
+          <Text style={{ color: C.white, fontWeight: "700", fontSize: 14 }}>{t("Pay", "भुगतान")} {rupees(total)}</Text>
         </Pressable>
       </View>
+      {error && <Text style={[s.feeNote, { color: C.red, marginTop: 4 }]}>⚠ {error}</Text>}
 
-      {/* Each child's due (opened by the arrow) */}
+      {/* Each child with a tick (opened by the arrow): untick one to pay for the others only */}
       {several && open && (
         <View style={s.split}>
           {kids.map((c, i) => {
             const f = c.fees!;
+            const due = dueNow(c);
+            const can = payable(c);
+            const on = ticked(c);
             return (
-              <View key={c.id} style={[s.splitRow, i > 0 && { borderTopWidth: 1, borderTopColor: "#f5d7a1" }]}>
-                <Initials name={c.name} size={28} />
+              <Pressable key={c.id} onPress={() => can && toggle(c.id)} disabled={!can} accessibilityRole="checkbox" accessibilityState={{ checked: on, disabled: !can }}
+                style={[s.splitRow, i > 0 && { borderTopWidth: 1, borderTopColor: "#f5d7a1" }]}>
+                <View style={[s.tick, on && s.tickOn, !can && { opacity: 0.35 }]}>
+                  {on && <Ionicons name="checkmark" size={15} color={C.white} />}
+                </View>
                 <View style={{ flex: 1, minWidth: 0 }}>
                   <Text style={s.splitName} numberOfLines={1}>{c.name}{c.class_label ? ` · ${c.class_label}` : ""}</Text>
-                  {f.overdue_paise > 0 ? <Text style={[s.feeNote, { color: C.red }]}>{t("Overdue", "देय तिथि निकल गई")} {rupees(f.overdue_paise)}</Text> : null}
+                  {due > 0 && !can ? (
+                    <Text style={[s.feeNote, { color: C.muted }]}>{t("Paid by the other parent", "दूसरे अभिभावक भरते हैं")}</Text>
+                  ) : f.overdue_paise > 0 ? (
+                    <Text style={[s.feeNote, { color: C.red }]}>{t("Overdue", "देय तिथि निकल गई")} {rupees(f.overdue_paise)}</Text>
+                  ) : null}
                 </View>
                 <View style={{ alignItems: "flex-end" }}>
-                  <Text style={[s.splitAmt, { color: dueNow(f) > 0 ? C.ink : C.teal }]}>{dueNow(f) > 0 ? rupees(dueNow(f)) : t("Paid", "जमा")}</Text>
-                  {f.balance_paise > dueNow(f) ? <Text style={[s.feeNote, { color: C.muted, fontSize: 11 }]}>{t("Year", "साल")} {rupees(f.balance_paise)}</Text> : null}
+                  <Text style={[s.splitAmt, { color: due > 0 ? (on ? C.ink : C.muted) : C.teal }]}>{due > 0 ? rupees(due) : `${t("Paid", "जमा")} ✓`}</Text>
                 </View>
-              </View>
+              </Pressable>
             );
           })}
         </View>
@@ -278,7 +291,33 @@ function FamilyFees({ home }: { home: ParentHome }) {
   );
 }
 
-function Tile({ icon, tint, bg, label, value, note, onPress, tone = C.ink }: { icon: Icon; tint: string; bg: string; label: string; value: string; note: string; onPress?: () => void; tone?: string }) {
+/**
+ * This month's fee at a glance. Monthly fees fall due on the 10th:
+ *  - Paid: nothing unpaid up to this month (the next unpaid instalment is a later month, or there is none);
+ *  - Due: this month's instalment is unpaid and its date (the 10th) has not passed — "Due by 10 Nov";
+ *  - Overdue: its date has passed (or an earlier month is still unpaid) — "Overdue 9 days".
+ */
+function monthFee(fees: NonNullable<ParentHomeCard["fees"]>, t: (en: string, hi: string) => string, hi: boolean): { word: string; note: string; tone: string } {
+  const next = fees.next;
+  const now = new Date();
+  const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`; // "2026-11", by the phone's own date
+  if (!next || next.due_on.slice(0, 7) > thisMonth) {
+    const month = new Date().toLocaleDateString(hi ? "hi-IN" : "en-IN", { month: "long" });
+    return { word: `${t("Paid", "जमा")} ✓`, note: t(`${month} fee paid`, `${month} की फ़ीस जमा`), tone: C.teal };
+  }
+  if (next.status === "overdue" || next.due_on.slice(0, 7) < thisMonth) {
+    const days = next.overdue_days || 1;
+    return {
+      word: t("Overdue", "देय तिथि निकल गई"),
+      note: `${t(`${days} day${days === 1 ? "" : "s"} overdue`, `${days} दिन से बकाया`)} · ${rupees(next.balance_paise)}`,
+      tone: C.red,
+    };
+  }
+  return { word: t("Due", "बाकी"), note: `${t("Due by", "अंतिम तिथि")} ${fmtDate(next.due_on, hi)} · ${rupees(next.balance_paise)}`, tone: "#b45309" };
+}
+
+/** One quick-number tile. `text`: the value is words (a notice title), shown smaller than a number, on the same height. */
+function Tile({ icon, tint, bg, label, value, note, onPress, tone = C.ink, text = false }: { icon: Icon; tint: string; bg: string; label: string; value: string; note: string; onPress?: () => void; tone?: string; text?: boolean }) {
   return (
     <Pressable onPress={onPress} disabled={!onPress} style={({ pressed }) => [s.tile, pressed && { opacity: 0.85 }]} accessibilityRole="button" accessibilityLabel={`${label}: ${value}`}>
       <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
@@ -287,19 +326,16 @@ function Tile({ icon, tint, bg, label, value, note, onPress, tone = C.ink }: { i
           <Ionicons name={icon} size={18} color={tint} />
         </View>
       </View>
-      <Text style={[s.tileValue, { color: tone }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      {text ? (
+        <Text style={[s.tileValue, s.tileValueText]} numberOfLines={1}>{value}</Text>
+      ) : (
+        <Text style={[s.tileValue, { color: tone }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      )}
       <Text style={s.tileNote} numberOfLines={1}>{note}</Text>
     </Pressable>
   );
 }
 
-function IconBtn({ icon, tint, bg, label, onPress }: { icon: Icon; tint: string; bg: string; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} hitSlop={4} style={({ pressed }) => [s.iconBtn, { backgroundColor: bg }, pressed && { opacity: 0.8 }]}>
-      <Ionicons name={icon} size={21} color={tint} />
-    </Pressable>
-  );
-}
 
 /**
  * The welcome by the time of day on the phone: morning 5–12, afternoon 12–5, evening 5–9, night after 9.
@@ -320,7 +356,7 @@ const s = StyleSheet.create({
   // White card with a slim brand-blue edge on the left and a soft shadow: calm and professional.
   hero: {
     // The greeting row (DP + Hello), then the date and status line below.
-    gap: 4, backgroundColor: C.white, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 24,
+    gap: 4, backgroundColor: C.white, borderRadius: 16, paddingHorizontal: 12, paddingVertical: 12,
     borderWidth: 1, borderColor: C.line, borderLeftWidth: 4, borderLeftColor: C.primary,
     elevation: 2, shadowColor: "#0b2540", shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 },
   },
@@ -338,7 +374,9 @@ const s = StyleSheet.create({
   tile: { width: "48.5%", flexGrow: 1, backgroundColor: C.white, borderRadius: R.md, borderWidth: 1, borderColor: C.line, paddingHorizontal: 12, paddingVertical: 10 },
   tileIcon: { width: 28, height: 28, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   tileLabel: { flex: 1, fontSize: 11, fontWeight: "800", color: C.muted, textTransform: "uppercase", letterSpacing: 0.5 },
-  tileValue: { fontSize: 20, fontWeight: "800", marginTop: 4 },
+  // A fixed line height, so a tile with words in it is exactly as tall as one with a number.
+  tileValue: { fontSize: 20, lineHeight: 28, fontWeight: "800", marginTop: 4 },
+  tileValueText: { fontSize: 15, color: C.ink },
   tileNote: { fontSize: 12, color: C.muted, marginTop: 1 },
   // Two compact cards per line.
   pair: { flexDirection: "row", gap: 8, alignItems: "stretch" },
@@ -352,6 +390,9 @@ const s = StyleSheet.create({
   feeNote: { fontSize: 12, color: C.sandInk },
   payBtn: { flexDirection: "row", gap: 6, minHeight: 40, paddingHorizontal: 16, borderRadius: R.sm, backgroundColor: C.primary, alignItems: "center", justifyContent: "center" },
   arrow: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.7)", borderWidth: 1, borderColor: "#f5d7a1" },
+  // The tick box beside each child in the Due now card.
+  tick: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: "#d97706", backgroundColor: C.white, alignItems: "center", justifyContent: "center" },
+  tickOn: { backgroundColor: "#d97706" },
   split: { marginTop: 8, backgroundColor: "rgba(255,255,255,0.65)", borderRadius: R.md, paddingHorizontal: 10 },
   splitRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingVertical: 8 },
   splitName: { fontSize: 14, fontWeight: "700", color: C.ink },

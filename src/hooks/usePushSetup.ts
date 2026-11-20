@@ -47,7 +47,7 @@ export function usePushSetup() {
         if (d.uri) void openSavedPdf(d.uri).catch(() => {});
         break;
       case "notices":
-        router.push("/notices");
+        router.push(parent ? "/(parent)/notices" : "/(student)/notices");
         break;
       case "homework":
         router.push(parent ? "/(parent)/homework" : "/(student)/homework");

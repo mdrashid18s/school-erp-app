@@ -1,9 +1,10 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { router } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import type { Entitlements } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
+import { Screen } from "@/components/Screen";
 import { Pressable } from "@/components/Tap";
 import { Text, TextInput } from "@/components/Text";
 import { useApi } from "@/hooks/useApi";
@@ -30,8 +31,8 @@ export default function Help() {
     : all;
 
   return (
-    <ScrollView style={{ backgroundColor: C.ground }} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled">
-      <Text style={s.lead}>{t("Short guides to every part of the app. Press one to open it.", "ऐप के हर हिस्से की छोटी गाइड। खोलने के लिए किसी को दबाएँ।")}</Text>
+    // The same header as every section: the blue top bar, then the title and one line.
+    <Screen title={t("Help", "मदद")} sub={t("Short guides to every part of the app", "ऐप के हर हिस्से की छोटी गाइड")}>
 
       <View style={s.search}>
         <Ionicons name="search" size={18} color={C.muted} />
@@ -84,13 +85,11 @@ export default function Help() {
         <Ionicons name="chatbubbles" size={18} color={C.white} />
         <Text style={s.askText}>{t("Still need help? Ask the school", "और मदद चाहिए? स्कूल से पूछें")}</Text>
       </Pressable>
-    </ScrollView>
+    </Screen>
   );
 }
 
 const s = StyleSheet.create({
-  page: { padding: 16, gap: 10, paddingBottom: 32 },
-  lead: { color: C.muted, fontSize: 14.5 },
   search: { flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: C.white, borderRadius: R.md, borderWidth: 1, borderColor: C.edge, paddingHorizontal: 12, minHeight: 46 },
   searchInput: { flex: 1, fontSize: 15, color: C.ink, paddingVertical: 8 },
   none: { color: C.muted, textAlign: "center", paddingVertical: 16 },

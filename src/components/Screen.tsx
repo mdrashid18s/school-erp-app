@@ -11,8 +11,11 @@ import { Text } from "./Text";
 import { Initials } from "./ui";
 import { LanguageMenu } from "./LanguageMenu";
 import { useLang } from "../i18n";
-import { kidClass, useChild } from "../parent/ChildProvider";
+import { familyPath, kidClass, useChild, useFamilyChildId } from "../parent/ChildProvider";
 import { shortName } from "../format";
+import { useApi } from "../hooks/useApi";
+import { noticesHref } from "../nav";
+import type { NoticeSummary } from "../api/types";
 
 /** The website's top bar: school logo and name with the class line, the announcements bell, and the student's initials. */
 export function TopBar() {
@@ -22,7 +25,11 @@ export function TopBar() {
   const name = me?.profile?.name ?? "";
   const { t, hi } = useLang();
   const parent = me?.kind === "guardian";
-  const onProfile = usePathname().endsWith("/profile");
+  const pathname = usePathname();
+  const onProfile = pathname.endsWith("/profile");
+  // The same cached answer the Announcements page uses (opening a notice refreshes it, so the number goes down).
+  const notices = useApi<NoticeSummary>(familyPath(useFamilyChildId(), "/notices/summary"));
+  const unseen = (notices.data?.personal.unread ?? 0) + (notices.data?.general.unread ?? 0);
   // A student sees their class; a parent sees which child the pages are about.
   const cls = parent
     ? current ? [shortName(current.name, current.first_name), kidClass(current, hi)].filter(Boolean).join(" · ") : ""
@@ -42,8 +49,17 @@ export function TopBar() {
         {cls ? <Text style={s.cls} numberOfLines={1}>{parent ? `${t("Viewing", "देख रहे हैं")}: ${cls}` : cls}</Text> : null}
       </View>
       <LanguageMenu />
-      <Pressable onPress={() => router.push("/notices")} hitSlop={8} style={s.icon} accessibilityLabel={t("Announcements", "घोषणाएँ")}>
+      {/* The bell, with how many announcements are not seen yet (both parts); opening one takes it off */}
+      <Pressable
+        onPress={() => router.push(noticesHref(me?.kind))}
+        hitSlop={8} style={s.icon}
+        accessibilityLabel={unseen ? `${t("Announcements", "घोषणाएँ")}: ${unseen} ${t("new", "नई")}` : t("Announcements", "घोषणाएँ")}>
         <Ionicons name="notifications-outline" size={22} color={C.white} />
+        {unseen > 0 && (
+          <View style={s.badge}>
+            <Text style={s.badgeText}>{unseen > 9 ? "9+" : unseen}</Text>
+          </View>
+        )}
       </Pressable>
       {/* The DP opens My Profile; on My Profile, the same DP closes it (back to where they were). */}
       <Pressable
@@ -71,6 +87,14 @@ export function Screen({ title, sub, children, refreshing, onRefresh, right }: {
   onRefresh?: () => void;
   right?: React.ReactNode;
 }) {
+  const { me } = useAuth();
+  const { t } = useLang();
+  // Every page but the dashboard (home) has a back arrow beside its title.
+  const home = usePathname() === "/";
+  const back = () => {
+    if (router.canGoBack()) router.back();
+    else router.replace(me?.kind === "guardian" ? "/(parent)" : "/(student)");
+  };
   return (
     <View style={{ flex: 1, backgroundColor: C.ground }}>
       <SafeAreaView edges={["top"]} style={{ backgroundColor: C.primary }}>
@@ -78,9 +102,16 @@ export function Screen({ title, sub, children, refreshing, onRefresh, right }: {
       </SafeAreaView>
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 32, gap: 12 }}
+        // A tap on a button works the first time even while the keyboard is open (Help's search box).
+        keyboardShouldPersistTaps="handled"
         refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={() => onRefresh()} colors={[C.primary]} tintColor={C.primary} /> : undefined}
       >
         <View style={s.head}>
+          {!home && (
+            <Pressable onPress={back} hitSlop={10} accessibilityRole="button" accessibilityLabel={t("Back", "वापस")} style={({ pressed }) => [s.back, pressed && { opacity: 0.7 }]}>
+              <Ionicons name="arrow-back" size={22} color={C.ink} />
+            </Pressable>
+          )}
           <View style={{ flex: 1 }}>
             <Text style={s.title}>{title}</Text>
             {sub ? <Text style={s.sub}>{sub}</Text> : null}
@@ -106,9 +137,16 @@ const s = StyleSheet.create({
   school: { color: C.white, fontSize: 16, fontWeight: "700" },
   cls: { color: C.primaryXlight, fontSize: 12 },
   icon: { width: 38, height: 38, borderRadius: 8, alignItems: "center", justifyContent: "center" },
+  badge: {
+    position: "absolute", top: 2, right: 1, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 4,
+    backgroundColor: C.amber, borderWidth: 2, borderColor: C.primary, alignItems: "center", justifyContent: "center",
+  },
+  badgeText: { color: C.primaryDark, fontSize: 10, fontWeight: "800", lineHeight: 12 },
   // On My Profile the DP gets a white ring, so it reads as "open" (tap again to close).
   dpOn: { borderRadius: 20, borderWidth: 2, borderColor: C.white },
-  head: { flexDirection: "row", alignItems: "flex-start", gap: 12, marginBottom: 4 },
+  head: { flexDirection: "row", alignItems: "flex-start", gap: 10, marginBottom: 4 },
+  // The back arrow sits level with the title's line.
+  back: { width: 36, height: 36, borderRadius: 10, alignItems: "center", justifyContent: "center", backgroundColor: C.white, borderWidth: 1, borderColor: C.line, marginTop: 1 },
   title: { fontSize: 24, fontWeight: "700", color: C.ink },
   sub: { fontSize: 15, color: C.muted, marginTop: 2 },
 });

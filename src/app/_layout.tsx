@@ -108,15 +108,16 @@ function Screens() {
       <Stack.Screen name="pay/[id]" options={{ ...h, title: t("Pay fees", "फ़ीस भुगतान") }} />
       <Stack.Screen name="receipt/[id]" options={{ ...h, title: t("Fee receipt", "फ़ीस रसीद") }} />
       <Stack.Screen name="parent-edit" options={{ ...h, title: t("Edit my details", "मेरी जानकारी बदलें") }} />
-      <Stack.Screen name="child-edit" options={{ ...h, title: t("Edit child's name", "बच्चे का नाम बदलें") }} />
+      <Stack.Screen name="child-edit" options={{ ...h, title: t("Edit child's details", "बच्चे की जानकारी बदलें") }} />
       <Stack.Screen name="parent-add" options={{ ...h, title: t("Add parent", "अभिभावक जोड़ें") }} />
-      <Stack.Screen name="notices" options={{ ...h, title: t("Announcements", "घोषणाएँ") }} />
+      {/* These pages draw the same header as every section (top bar + title), so no stack header */}
       <Stack.Screen name="queries" options={{ ...h, title: t("Ask the school", "स्कूल से पूछें") }} />
       <Stack.Screen name="query-new" options={{ ...h, title: t("New question", "नया सवाल") }} />
       <Stack.Screen name="query/[id]" options={{ ...h, title: t("Question", "सवाल") }} />
-      <Stack.Screen name="result/[id]" options={{ ...h, title: t("Result", "परिणाम") }} />
+      <Stack.Screen name="result/[id]" />
       <Stack.Screen name="profile-edit" options={{ ...h, title: t("Edit my details", "मेरी जानकारी बदलें") }} />
-      <Stack.Screen name="help" options={{ ...h, title: t("Help", "मदद") }} />
+      {/* Help draws the same header as every section (top bar + title), so no stack header */}
+      <Stack.Screen name="help" />
     </Stack>
   );
 }

@@ -1,11 +1,13 @@
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { Stack, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Screen } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import type { Results } from "@/api/types";
 import { useAuth } from "@/auth/AuthProvider";
 import { Button, Card, ErrorBox, Loading, Pill } from "@/components/ui";
+import { PercentRing } from "@/components/PercentRing";
 import { useApi } from "@/hooks/useApi";
 import { printReportCard, saveReportCard, shareReportCard } from "@/reportCardPdf";
 import { band } from "@/scoreBand";
@@ -48,25 +50,31 @@ export default function ResultDetail() {
   };
   return (
     <>
-      <Stack.Screen options={{ title: card?.term.name ?? name ?? t("Result", "परिणाम") }} />
       {q.isLoading ? (
         <Loading />
       ) : (
-        <ScrollView style={{ backgroundColor: C.ground }} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 32 }}
-          refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} colors={[C.primary]} />}>
+        // The same header as every section: the blue top bar, then the exam's name and one line.
+        <Screen title={card?.term.name ?? name ?? t("Result", "परिणाम")} sub={t("Marks in every subject and the report card", "हर विषय के अंक और रिपोर्ट कार्ड")}
+          refreshing={q.isRefetching} onRefresh={() => void q.refetch()}>
           {q.errorText && <ErrorBox message={q.errorText} onRetry={q.refetch} />}
           {card && (
             <>
-              <Card style={{ alignItems: "center", paddingVertical: 22 }}>
-                <Text style={s.term}>{card.term.name} · {card.year}</Text>
-                <Text style={[s.big, { color: band(card.percent) }]}>{Math.round(card.percent * 10) / 10}%</Text>
-                <Text style={s.note}>{card.total} / {card.max} {t("marks", "अंक")} · {t("Grade", "ग्रेड")} {card.grade}</Text>
-                <View style={s.pills}>
-                  <Pill text={card.result === "pass" ? t("Pass", "उत्तीर्ण") : card.result === "fail" ? t("Needs improvement", "सुधार की ज़रूरत") : card.result} tone={card.result === "pass" ? "ok" : "bad"} />
-                  {card.rank ? <Pill text={t(`Rank ${card.rank} of ${card.class_size}`, `रैंक ${card.rank} / ${card.class_size}`)} tone="info" /> : null}
-                  {card.attendance ? <Pill text={`${t("Attendance", "उपस्थिति")} ${card.attendance.present}/${card.attendance.days}`} tone="plain" /> : null}
+              {/* Compact summary: the percentage in a ring on the left, everything else beside it */}
+              <Card style={s.sum}>
+                <PercentRing percent={card.percent} size={66} stroke={6} />
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={s.term} numberOfLines={1}>{card.term.name} · {card.year}</Text>
+                  {/* Marks, then the class average beside them (in place of the grade) */}
+                  <Text style={s.marksLine}>
+                    {card.total} / {card.max}
+                    {card.class_average !== null ? <Text style={s.note}>  · {t("Class avg", "कक्षा औसत")} {card.class_average}%</Text> : null}
+                  </Text>
+                  <View style={s.pills}>
+                    <Pill text={card.result === "pass" ? t("Pass", "उत्तीर्ण") : card.result === "fail" ? t("Needs improvement", "सुधार की ज़रूरत") : card.result} tone={card.result === "pass" ? "ok" : "bad"} />
+                    {card.rank ? <Pill text={t(`Rank ${card.rank}/${card.class_size}`, `रैंक ${card.rank}/${card.class_size}`)} tone="info" /> : null}
+                    {card.attendance ? <Pill text={`${t("Present", "उपस्थित")} ${card.attendance.present}/${card.attendance.days}`} tone="plain" /> : null}
+                  </View>
                 </View>
-                {card.class_average !== null && <Text style={[s.note, { marginTop: 10 }]}>{t("Class average", "कक्षा औसत")} {card.class_average}%</Text>}
               </Card>
 
               <Button title={busy === "save" ? t("Saving PDF…", "PDF सेव हो रही है…") : t("Download report card (PDF)", "रिपोर्ट कार्ड डाउनलोड करें (PDF)")} onPress={() => void run("save")} busy={busy === "save"} disabled={!!busy} />
@@ -112,19 +120,20 @@ export default function ResultDetail() {
               ) : null}
             </>
           )}
-        </ScrollView>
+        </Screen>
       )}
     </>
   );
 }
 
 const s = StyleSheet.create({
-  term: { fontSize: 14, fontWeight: "700", color: C.muted },
-  big: { fontSize: 46, fontWeight: "800", marginTop: 4 },
-  note: { color: C.muted, fontSize: 14, marginTop: 2 },
-  pills: { flexDirection: "row", gap: 8, marginTop: 12, flexWrap: "wrap", justifyContent: "center" },
+  sum: { flexDirection: "row", alignItems: "center", gap: 14, paddingVertical: 12, paddingHorizontal: 14 },
+  term: { fontSize: 13, fontWeight: "700", color: C.muted },
+  marksLine: { fontSize: 18, fontWeight: "800", color: C.ink, marginTop: 1 },
+  note: { color: C.muted, fontSize: 13, fontWeight: "600" },
+  pills: { flexDirection: "row", gap: 6, marginTop: 6, flexWrap: "wrap" },
   h: { fontSize: 17, fontWeight: "800", color: C.ink, marginTop: 4 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 9 },
   line: { borderTopWidth: 1, borderTopColor: C.line },
   subject: { fontSize: 15, fontWeight: "700", color: C.ink },
   marks: { fontSize: 16, fontWeight: "800", color: C.ink },

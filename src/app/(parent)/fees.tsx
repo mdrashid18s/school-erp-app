@@ -8,7 +8,7 @@ import type { ChildFees, Entitlements, FeeGroup, ParentFees, PayStart } from "@/
 import { Screen, Section } from "@/components/Screen";
 import { Text } from "@/components/Text";
 import { Button, Card, Empty, ErrorBox, fmtDate, Loading, Pill } from "@/components/ui";
-import { payMode, rupees, shortName } from "@/format";
+import { payMode, rupees } from "@/format";
 import { useApi } from "@/hooks/useApi";
 import { useLang } from "@/i18n";
 import { useChild } from "@/parent/ChildProvider";
@@ -24,9 +24,9 @@ function suggested(groups: FeeGroup[]): string[] {
 }
 
 /**
- * The parent's Fees (the website's ParentFees): the year's progress, what is due with a tick for each instalment and one
- * button to pay it by UPI, every instalment with its status, and the receipts. A parent of several children can also pay
- * for all of them at once (one receipt per child).
+ * The parent's Fees (the website's ParentFees), for the child being viewed only: the year's progress, what is due with a
+ * tick for each instalment and one button to pay it by UPI, every instalment with its status, and the receipts.
+ * (All the children's dues together are on the Dashboard.)
  */
 export default function Fees() {
   const { t, hi } = useLang();
@@ -50,8 +50,6 @@ export default function Fees() {
   const online = ent.data ? ent.data.features.includes("fees.upi_payments") : true;
   const child = data?.children.find((c) => c.student_id === current?.id) ?? data?.children[0];
   const selectedFor = (c: ChildFees) => c.installments.filter((g) => g.balance_paise > 0 && ticks[c.student_id]?.has(key(g))).reduce((n, g) => n + g.balance_paise, 0);
-  const payable = (data?.children ?? []).filter((c) => c.can_pay);
-  const all = payable.reduce((n, c) => n + selectedFor(c), 0);
 
   const toggle = (c: ChildFees, id: string) =>
     setPicked((cur) => {
@@ -81,29 +79,21 @@ export default function Fees() {
   return (
     <Screen
       title={t("Fees", "फ़ीस")}
-      sub={data ? (data.total_due_paise > 0 ? `${t("Total due", "कुल बकाया")}: ${rupees(data.total_due_paise)}` : t("All fees paid", "सारी फ़ीस जमा")) : undefined}
+      // What the page is for (the child is named in the top bar); only the child being viewed is shown here —
+      // all the children's dues together are on the Dashboard.
+      sub={t("Pay fees, see instalments and receipts", "फ़ीस भरें, किश्तें और रसीदें देखें")}
       refreshing={q.isRefetching}
       onRefresh={() => { void q.refetch(); void ent.refetch(); }}
     >
       {q.errorText && <ErrorBox message={q.errorText} onRetry={q.refetch} />}
       {error && <ErrorBox message={error} />}
 
-      {/* Several children: pay what is ticked for all of them at once. */}
-      {data && data.children.length > 1 && online && all > 0 && (
-        <View style={st.payAll}>
-          <Text style={st.payAllTitle}>{t("Pay for all children", "सभी बच्चों की फ़ीस एक साथ")}</Text>
-          <Text style={st.muted}>{payable.filter((c) => selectedFor(c) > 0).map((c) => `${shortName(c.name)} ${rupees(selectedFor(c))}`).join(" · ")}</Text>
-          <Text style={[st.muted, { fontSize: 12.5 }]}>{t("One payment, a separate receipt for each child.", "एक भुगतान, हर बच्चे की अलग रसीद।")}</Text>
-          <Button title={`${t("Pay", "भुगतान करें")} ${rupees(all)} ${t("by UPI", "UPI से")}`} onPress={() => void pay(payable)} busy={busy} style={{ marginTop: 10 }} />
-        </View>
-      )}
-
       {child && (
         <>
           {/* The year's progress */}
           <Card>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" }}>
-              <Text style={{ fontSize: 15, fontWeight: "700", color: C.ink }}>{shortName(child.name)} · {child.year.name}</Text>
+              <Text style={{ fontSize: 15, fontWeight: "700", color: C.ink }}>{t("Session", "सत्र")} {child.year.name}</Text>
               <Text style={{ fontSize: 13, color: C.muted }}>{rupees(child.totals.paid_paise)} / {rupees(child.totals.year_total_paise)}</Text>
             </View>
             {child.totals.year_total_paise > 0 && (
@@ -113,7 +103,6 @@ export default function Fees() {
             )}
             <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
               <Mini label={t("Paid", "जमा")} value={rupees(child.totals.paid_paise)} tone={C.teal} />
-              <Mini label={t("Due", "बकाया")} value={rupees(child.totals.balance_paise)} tone={child.totals.overdue_paise > 0 ? C.red : C.ink} />
               {child.totals.concession_paise > 0 && <Mini label={t("Concession", "रियायत")} value={rupees(child.totals.concession_paise)} tone={C.primaryDark} />}
             </View>
           </Card>

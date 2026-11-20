@@ -159,7 +159,11 @@ export type StudentHome = {
   recent_result: { term_name: string; percent: number; grade: string } | null;
 };
 
-export type ResultTerm = { id: string; name: string; year: string; starts_on: string | null; ends_on: string | null; published_at: string; percent: number | null; grade: string | null; rank: number | null; result: string | null };
+export type ResultTerm = {
+  id: string; name: string; year: string; starts_on: string | null; ends_on: string | null; published_at: string; percent: number | null; grade: string | null; rank: number | null; result: string | null;
+  /** Marks scored and the marks there were in this exam (an older server leaves them out). */
+  total?: number | null; max?: number | null;
+};
 export type ReportCard = {
   term: { id: string; name: string };
   year: string;
